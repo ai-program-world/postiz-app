@@ -550,6 +550,10 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
   // Keep each upload batch well below the 10-minute activity timeout, the
   // workflow calls finalizePost again for the remaining bytes.
   private static readonly YOUTUBE_UPLOAD_BATCH_MS = 4 * 60 * 1000;
+  // YouTube only applies a custom thumbnail to a Short once the video finished
+  // processing. Past this wait the thumbnail is set anyway, like before, so a
+  // slow (long) video never holds its post back for more.
+  private static readonly YOUTUBE_PROCESSING_WAIT_MS = 10 * 60 * 1000;
 
   // Resolves the total byte size of the media without loading it into memory:
   // a HEAD request for remote URLs, statSync for local files.
@@ -679,6 +683,59 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
     );
   }
 
+  // The uploaded video exists, only its thumbnail is left: YouTube ignores a
+  // custom thumbnail set on a Short before processing finished, so stay
+  // pending until processingDetails says it is done (or the wait runs out).
+  private async youtubeProcessingStatus(
+    accessToken: string,
+    pendingData: {
+      videoId?: string;
+      processingSince?: number;
+    }
+  ): Promise<PendingCheckResponse> {
+    const next = {
+      ...pendingData,
+      processingSince: pendingData.processingSince || Date.now(),
+    };
+
+    if (
+      Date.now() - next.processingSince >=
+      YoutubeProvider.YOUTUBE_PROCESSING_WAIT_MS
+    ) {
+      return { status: 'ready', pendingData: next };
+    }
+
+    try {
+      const { items } = await (
+        await this.fetch(
+          `https://www.googleapis.com/youtube/v3/videos?part=processingDetails&id=${next.videoId}`,
+          {
+            headers: { Authorization: `Bearer ${accessToken}` },
+          }
+        )
+      ).json();
+
+      // not listed yet right after the upload, check again later
+      if (!items?.length) {
+        return { status: 'pending', pendingData: next };
+      }
+
+      // succeeded, failed or terminated: waiting more changes nothing
+      if (items[0].processingDetails?.processingStatus !== 'processing') {
+        return { status: 'ready', pendingData: next };
+      }
+    } catch (err) {
+      if (err instanceof RefreshToken) {
+        throw err;
+      }
+
+      // the video is already live, never fail the post over this read: check
+      // again later, the wait above bounds it
+    }
+
+    return { status: 'pending', pendingData: next };
+  }
+
   async postPending(
     id: string,
     accessToken: string,
@@ -770,9 +827,15 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
       playlistId?: string;
       videoId?: string;
       postDbId?: string;
+      processingSince?: number;
     },
     integration: Integration
   ): Promise<PendingCheckResponse> {
+    // the upload is done, only the thumbnail is waiting for processing
+    if (pendingData.videoId) {
+      return this.youtubeProcessingStatus(accessToken, pendingData);
+    }
+
     let probe: { videoId: string } | { uploadedBytes: number };
     try {
       probe = await this.probeUploadSession(
@@ -792,7 +855,15 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
     // the upload completed: the video exists, only the thumbnail and the
     // playlist may be left
     if ('videoId' in probe) {
-      if (pendingData.thumbnail || pendingData.playlistId) {
+      if (pendingData.thumbnail) {
+        return this.youtubeProcessingStatus(accessToken, {
+          ...pendingData,
+          videoId: probe.videoId,
+        });
+      }
+
+      // no thumbnail to wait for, only the playlist is left
+      if (pendingData.playlistId) {
         return {
           status: 'ready',
           pendingData: { ...pendingData, videoId: probe.videoId },
@@ -824,6 +895,7 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
       playlistId?: string;
       videoId?: string;
       postDbId?: string;
+      processingSince?: number;
     },
     integration: Integration
   ): Promise<PendingCheckResponse> {
@@ -933,6 +1005,15 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
         }
       } else {
         videoId = probe.videoId;
+      }
+
+      // the video was just created and is still processing: the status check
+      // waits for it before the thumbnail is set
+      if (pendingData.thumbnail) {
+        return {
+          status: 'pending',
+          pendingData: { ...pendingData, videoId },
+        };
       }
     }
 
@@ -1056,10 +1137,12 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
       // Cap below the 10-minute activity timeout of the old workflows using
       // this method, leaving room for one more full upload batch: failing here
       // is safe (no video exists until the upload completes and the abandoned
-      // session just expires), timing the activity out is not.
+      // session just expires), timing the activity out is not. Once the video
+      // exists only the quick thumbnail call is left, never fail it here.
       if (
+        !pendingData.videoId &&
         Date.now() - started >
-        8 * 60 * 1000 - YoutubeProvider.YOUTUBE_UPLOAD_BATCH_MS
+          8 * 60 * 1000 - YoutubeProvider.YOUTUBE_UPLOAD_BATCH_MS
       ) {
         throw new BadBody(
           this.identifier,
