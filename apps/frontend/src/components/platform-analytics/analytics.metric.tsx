@@ -86,6 +86,25 @@ export const formatMetric = (
   ).format(value || 0);
 };
 
+// ▲ 12.5% in green or ▼ in red, the change against the previous period
+const ChangeBadge: FC<{ change: number; suffix?: string }> = ({
+  change,
+  suffix = '%',
+}) => (
+  <span
+    className={clsx(
+      'inline-flex items-center gap-[2px] px-[6px] rounded-[6px] font-[600] whitespace-nowrap shrink-0',
+      change >= 0
+        ? 'text-[#32d583] bg-[#32d583]/10'
+        : 'text-[#f97066] bg-[#f97066]/10'
+    )}
+  >
+    {change >= 0 ? '▲' : '▼'}{' '}
+    {Math.abs(change) >= 1000 ? '>999' : Math.abs(change).toFixed(1)}
+    {suffix}
+  </span>
+);
+
 // The line under a tile's value: the change against the previous period
 // when the platform gave one, otherwise what the value means
 const TileContext: FC<{ metric: AnalyticsMetric; value: number }> = ({
@@ -99,17 +118,7 @@ const TileContext: FC<{ metric: AnalyticsMetric; value: number }> = ({
     const change = ((value - previous) / previous) * 100;
     return (
       <>
-        <span
-          className={clsx(
-            'inline-flex items-center gap-[2px] px-[6px] rounded-[6px] font-[600] whitespace-nowrap shrink-0',
-            change >= 0
-              ? 'text-[#32d583] bg-[#32d583]/10'
-              : 'text-[#f97066] bg-[#f97066]/10'
-          )}
-        >
-          {change >= 0 ? '▲' : '▼'}{' '}
-          {Math.abs(change) >= 1000 ? '>999' : Math.abs(change).toFixed(1)}%
-        </span>
+        <ChangeBadge change={change} />
         <span
           className="truncate"
           title={`${metric.previous.from} - ${metric.previous.to}`}
@@ -124,20 +133,12 @@ const TileContext: FC<{ metric: AnalyticsMetric; value: number }> = ({
 
   // the change a provider computed against the previous period itself
   if (metric.unit && metric.percentageChange) {
-    const change = metric.percentageChange;
     return (
       <>
-        <span
-          className={clsx(
-            'inline-flex items-center gap-[2px] px-[6px] rounded-[6px] font-[600] whitespace-nowrap shrink-0',
-            change >= 0
-              ? 'text-[#32d583] bg-[#32d583]/10'
-              : 'text-[#f97066] bg-[#f97066]/10'
-          )}
-        >
-          {change >= 0 ? '▲' : '▼'} {Math.abs(change).toFixed(1)}
-          {metric.unit === 'percent' ? 'pp' : '%'}
-        </span>
+        <ChangeBadge
+          change={metric.percentageChange}
+          suffix={metric.unit === 'percent' ? 'pp' : '%'}
+        />
         <span className="truncate">
           {t('analytics_vs_previous_period', 'vs. previous period')}
         </span>

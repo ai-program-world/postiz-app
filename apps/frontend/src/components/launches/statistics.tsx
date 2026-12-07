@@ -65,10 +65,16 @@ export const StatisticsModal: FC<{
     if (refreshing) return;
     setRefreshing(true);
     try {
-      const fresh = await (
-        await fetch(`/analytics/post/${postId}?date=${dateRange}&refresh=true`)
-      ).json();
-      await mutateAnalytics(fresh, { revalidate: false });
+      const res = await fetch(
+        `/analytics/post/${postId}?date=${dateRange}&refresh=true`
+      );
+      const fresh = res.ok ? await res.json() : undefined;
+      // an error keeps the numbers already on screen
+      if (Array.isArray(fresh)) {
+        await mutateAnalytics(fresh, { revalidate: false });
+      }
+    } catch (err) {
+      // a network error keeps the numbers already on screen
     } finally {
       setRefreshing(false);
     }

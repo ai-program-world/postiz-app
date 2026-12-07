@@ -121,10 +121,16 @@ export const RenderAnalytics: FC<{
     if (refreshingData) return;
     setRefreshingData(true);
     try {
-      const fresh = await (
-        await fetch(`/analytics/${integration.id}?date=${date}&refresh=true`)
-      ).json();
-      await mutate(fresh, { revalidate: false });
+      const res = await fetch(
+        `/analytics/${integration.id}?date=${date}&refresh=true`
+      );
+      const fresh = res.ok ? await res.json() : undefined;
+      // an error keeps the numbers already on screen
+      if (Array.isArray(fresh)) {
+        await mutate(fresh, { revalidate: false });
+      }
+    } catch (err) {
+      // a network error keeps the numbers already on screen
     } finally {
       setRefreshingData(false);
     }

@@ -5,6 +5,7 @@ import DrawChart from 'chart.js/auto';
 import dayjs from 'dayjs';
 import useCookie from 'react-use-cookie';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import { translateMetricLabel } from '@gitroom/frontend/components/platform-analytics/analytics.widgets';
 import {
   AnalyticsMetric,
   formatMetric,
@@ -171,7 +172,9 @@ export const AnalyticsChart: FC<{
   return (
     <div className="flex flex-col gap-[12px]">
       <div className="flex items-center justify-between gap-[12px] text-[13px]">
-        <div className="font-[600] text-[15px]">{metric.label}</div>
+        <div className="font-[600] text-[15px]">
+          {translateMetricLabel(t, metric.label)}
+        </div>
         {peak && (
           <div className="text-textItemBlur">
             {t('analytics_peak', 'Peak {{value}} on {{date}}', {
