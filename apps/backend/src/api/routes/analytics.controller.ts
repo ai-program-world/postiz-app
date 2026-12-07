@@ -6,6 +6,7 @@ import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/po
 import { AnalyticsSnapshotService } from '@gitroom/nestjs-libraries/database/prisma/analytics-snapshots/analytics.snapshot.service';
 import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
 import { GetAnalyticsPostsDto } from '@gitroom/nestjs-libraries/dtos/analytics/get.analytics.posts.dto';
+import { GetPostAnalyticsHistoryDto } from '@gitroom/nestjs-libraries/dtos/analytics/get.post.analytics.history.dto';
 
 @ApiTags('Analytics')
 @Controller('/analytics')
@@ -46,6 +47,22 @@ export class AnalyticsController {
       query.date,
       query.limit || 10,
       query.cursor
+    );
+  }
+
+  // Growth of a post per day of a date range, from stored snapshots
+  @Get('/post/:postId/history')
+  async getPostAnalyticsHistory(
+    @GetOrgFromRequest() org: Organization,
+    @Param('postId') postId: string,
+    @Query() query: GetPostAnalyticsHistoryDto
+  ) {
+    return this._analyticsSnapshotService.getPostAnalyticsHistory(
+      org.id,
+      postId,
+      query.startDate,
+      query.endDate,
+      query.timezone
     );
   }
 

@@ -8,11 +8,127 @@ import { Select } from '@gitroom/react/form/select';
 import { LoadingComponent } from '@gitroom/frontend/components/layout/loading';
 import { MissingReleaseModal } from '@gitroom/frontend/components/launches/missing-release.modal';
 import {
+  getTimezone,
+  newDayjs,
+} from '@gitroom/frontend/components/layout/set.timezone';
+import {
   AnalyticsBreakdownCard,
   AnalyticsKpiCard,
   RichAnalyticsItem,
   splitAnalyticsSections,
 } from '@gitroom/frontend/components/platform-analytics/analytics.widgets';
+
+const usePostAnalyticsHistory = (
+  postId: string,
+  startDate: string,
+  endDate: string
+) => {
+  const fetch = useFetch();
+  const timezone = getTimezone();
+  const url = `/analytics/post/${postId}/history?startDate=${startDate}&endDate=${endDate}&timezone=${encodeURIComponent(
+    timezone
+  )}`;
+  const load = useCallback(async () => {
+    return (await fetch(url)).json();
+  }, [fetch, url]);
+  return useSWR<RichAnalyticsItem[]>(
+    startDate && endDate && startDate <= endDate ? url : null,
+    load,
+    {
+      revalidateOnFocus: false,
+      revalidateOnReconnect: false,
+      revalidateIfStale: false,
+    }
+  );
+};
+
+// Growth of the post per day of a range, cut at midnight in the user's
+// timezone; only shown for channels that store post snapshots
+const PostAnalyticsHistory: FC<{ postId: string }> = ({ postId }) => {
+  const t = useT();
+  const today = useMemo(() => newDayjs().format('YYYY-MM-DD'), []);
+  const [startDate, setStartDate] = useState(() =>
+    newDayjs().subtract(6, 'day').format('YYYY-MM-DD')
+  );
+  const [endDate, setEndDate] = useState(today);
+  const [changed, setChanged] = useState(false);
+  const { data, isLoading } = usePostAnalyticsHistory(
+    postId,
+    startDate,
+    endDate
+  );
+  const items = Array.isArray(data) ? data : [];
+
+  if (!changed && !items.length) {
+    return null;
+  }
+
+  return (
+    <div className="flex flex-col gap-[16px]">
+      <div className="flex flex-wrap items-end justify-between gap-[12px]">
+        <div className="flex flex-col gap-[2px]">
+          <h3 className="text-[18px] font-[500]">
+            {t('post_analytics_by_date', 'Growth by Date')}
+          </h3>
+          <span className="text-[12px] text-gray-400">
+            {t('post_analytics_timezone', 'Timezone')}: {getTimezone()}
+          </span>
+        </div>
+        <div className="flex items-end gap-[10px]">
+          <div className="flex flex-col gap-[6px]">
+            <div className="text-[12px] opacity-70">{t('date_from', 'From')}</div>
+            <input
+              type="date"
+              value={startDate}
+              max={endDate}
+              onChange={(e) => {
+                setChanged(true);
+                setStartDate(e.target.value);
+              }}
+              className="bg-newBgColorInner h-[38px] border border-newTableBorder rounded-[8px] px-[10px] text-[14px] text-textColor"
+            />
+          </div>
+          <div className="flex flex-col gap-[6px]">
+            <div className="text-[12px] opacity-70">{t('date_to', 'To')}</div>
+            <input
+              type="date"
+              value={endDate}
+              min={startDate}
+              max={today}
+              onChange={(e) => {
+                setChanged(true);
+                setEndDate(e.target.value);
+              }}
+              className="bg-newBgColorInner h-[38px] border border-newTableBorder rounded-[8px] px-[10px] text-[14px] text-textColor"
+            />
+          </div>
+        </div>
+      </div>
+      {isLoading ? (
+        <div className="flex items-center justify-center py-[20px]">
+          <LoadingComponent />
+        </div>
+      ) : items.length > 0 ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-[16px]">
+          {items.map((p, index) => (
+            <AnalyticsKpiCard
+              key={`post-history-${p.label}-${index}`}
+              item={p}
+              index={index}
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="text-center text-gray-400 py-[20px]">
+          {t(
+            'no_post_analytics_in_range',
+            'No stored data for this date range'
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
 
 export const StatisticsModal: FC<{
   postId: string;
@@ -190,6 +306,12 @@ export const StatisticsModal: FC<{
                   </div>
                 )}
               </div>
+            )}
+
+          {!!analyticsData &&
+            Array.isArray(analyticsData) &&
+            analyticsData.length > 0 && (
+              <PostAnalyticsHistory postId={postId} />
             )}
 
           {/* Short Links Statistics Section */}

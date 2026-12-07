@@ -281,6 +281,9 @@ export interface SocialProvider
   // The token cannot be refreshed and does not expire on its stored
   // expiration date, so it is never refreshed before a call
   noRefreshBeforeCall?: boolean;
+  // postAnalytics returns lifetime totals: analyticsSnapshotWorkflow stores
+  // them over time for published posts, to show the growth in a date range
+  postAnalyticsHistory?: boolean;
   refreshErrorMessage?(err: any): string | undefined;
   dto?: any;
   maxLength: (additionalSettings?: any, settings?: any) => number;
