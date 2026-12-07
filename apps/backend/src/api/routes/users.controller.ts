@@ -27,12 +27,12 @@ import { UserDetailDto } from '@gitroom/nestjs-libraries/dtos/users/user.details
 import { EmailNotificationsDto } from '@gitroom/nestjs-libraries/dtos/users/email-notifications.dto';
 import { TimezoneDto } from '@gitroom/nestjs-libraries/dtos/users/timezone.dto';
 import { MediaSettingsDto } from '@gitroom/nestjs-libraries/dtos/users/media-settings.dto';
+import { ReviewAskDto } from '@gitroom/nestjs-libraries/dtos/users/review-ask.dto';
 import { HttpForbiddenException } from '@gitroom/nestjs-libraries/services/exception.filter';
 import { RealIP } from 'nestjs-real-ip';
 import { UserAgent } from '@gitroom/nestjs-libraries/user/user.agent';
 import { TrackEnum } from '@gitroom/nestjs-libraries/user/track.enum';
 import { TrackService } from '@gitroom/nestjs-libraries/track/track.service';
-import { applyTrackCookies } from '@gitroom/nestjs-libraries/track/track.cookies';
 import {
   AuthorizationActions,
   Sections,
@@ -235,6 +235,19 @@ export class UsersController {
     return this._userService.updateEmailNotifications(user.id, body);
   }
 
+  @Get('/review-ask')
+  async getReviewAsk(@GetUserFromRequest() user: User) {
+    return this._userService.getReviewAsk(user.id);
+  }
+
+  @Post('/review-ask')
+  async setReviewAsk(
+    @GetUserFromRequest() user: User,
+    @Body() body: ReviewAskDto
+  ) {
+    return this._userService.setReviewAsk(user.id, body);
+  }
+
   @Post('/timezone')
   async updateTimezone(
     @GetUserFromRequest() user: User,
@@ -433,20 +446,30 @@ export class UsersController {
     @RealIP() ip: string,
     @UserAgent() userAgent: string,
     @Body()
-    body: { tt: TrackEnum; fbclid: string; additional: Record<string, any> }
+    body: {
+      tt: TrackEnum;
+      fbclid?: string;
+      twclid?: string;
+      li_fat_id?: string;
+      additional: Record<string, any>;
+    }
   ) {
-    const { uniqueId, fbc, fbp } = applyTrackCookies(req, res, body.fbclid);
+    const { uniqueId, identifiers } = this._trackService.identify(
+      req,
+      res,
+      body
+    );
     this._trackService
-      .track(
-        uniqueId,
+      .track({
+        eventId: uniqueId,
+        event: body?.tt,
         ip,
         userAgent,
-        body.tt,
-        body.additional,
-        fbc,
         user,
-        fbp
-      )
+        value: body?.additional?.value,
+        currency: body?.additional?.currency,
+        identifiers,
+      })
       .catch((err) => {});
 
     res.status(200).json({

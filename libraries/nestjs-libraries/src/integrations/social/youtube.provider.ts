@@ -1241,6 +1241,12 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
     );
   }
 
+  analyticsDays() {
+    return [7, 30, 90];
+  }
+
+  // analytics() compares with the previous period itself (percentageChange),
+  // so analyticsPreviousPeriod stays off
   async analytics(
     id: string,
     accessToken: string,

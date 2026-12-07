@@ -22,7 +22,9 @@ import {
 
 import { STRIPE_PROVIDER } from '@gitroom/nestjs-libraries/services/payment/payment.providers';
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || 'sk_nothing');
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || 'sk_nothing', {
+  apiVersion: '2026-02-25.clover',
+});
 
 @PaymentProvider({ provider: STRIPE_PROVIDER })
 export class StripeService extends PaymentProviderAbstract {
@@ -315,9 +317,7 @@ export class StripeService extends PaymentProviderAbstract {
       });
       return (invoice.payments?.data || [])
         .map((p) => p.payment.payment_intent)
-        .filter(
-          (p): p is Stripe.PaymentIntent => typeof p === 'object' && !!p
-        );
+        .filter((p): p is Stripe.PaymentIntent => typeof p === 'object' && !!p);
     } catch (err) {
       console.error(
         'stripe_invoice_payment_intents_failed',
@@ -1439,7 +1439,13 @@ export class StripeService extends PaymentProviderAbstract {
           ...(discounts.length ? { discounts } : {}),
           // the pixel keys attribute the checkout conversion, this is a
           // continuation of it, not a new one
-          metadata: omit(subscription.metadata, ['userId', 'fbc', 'fbp']),
+          metadata: omit(subscription.metadata, [
+            'userId',
+            'fbc',
+            'fbp',
+            'twclid',
+            'li_fat_id',
+          ]),
           // Stripe rejects an anchor later than one period from its own
           // clock, so the period is counted from Stripe's payment time
           billing_cycle_anchor: dayjs(paidAt * 1000)
@@ -1622,16 +1628,16 @@ export class StripeService extends PaymentProviderAbstract {
     }
   }
 
-  // Facebook pixel event for the user who checked out the subscription.
-  // Never throws, tracking must not affect billing.
+  // Ads pixel event (Facebook, X, ...) for the user who checked out the
+  // subscription. Never throws, tracking must not affect billing.
   private async trackSubscription(
     metadata: Stripe.Metadata,
     eventId: string,
     tt: TrackEnum,
-    additional: Record<string, any>
+    additional: { value: number; currency?: string }
   ) {
     try {
-      const { userId, fbc, fbp } = metadata || {};
+      const { userId } = metadata || {};
       if (!userId) {
         return;
       }
@@ -1641,16 +1647,17 @@ export class StripeService extends PaymentProviderAbstract {
         return;
       }
 
-      await this._trackService.track(
+      await this._trackService.track({
         eventId,
-        user.ip,
-        user.agent,
-        tt,
-        additional,
-        fbc,
+        event: tt,
+        ip: user.ip,
+        userAgent: user.agent,
         user,
-        fbp
-      );
+        value: additional.value,
+        currency: additional.currency,
+        // the checkout saved the ad click / browser ids (fbc, fbp, twclid, ...)
+        identifiers: metadata,
+      });
     } catch (err) {
       console.error(
         'stripe_pixel_event_failed',

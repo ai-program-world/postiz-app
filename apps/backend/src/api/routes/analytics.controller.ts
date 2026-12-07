@@ -33,9 +33,10 @@ export class AnalyticsController {
     );
   }
 
-  // Next pages of the posts leaderboard, from the card's postsNextCursor
-  @Get('/:integration/posts')
-  async getIntegrationPosts(
+  // Next pages of the platform's posts leaderboard, from the card's
+  // postsNextCursor. /:integration/posts lists the posts published with Postiz.
+  @Get('/:integration/platform-posts')
+  async getIntegrationPlatformPosts(
     @GetOrgFromRequest() org: Organization,
     @Param('integration') integration: string,
     @Query() query: GetAnalyticsPostsDto
@@ -46,6 +47,19 @@ export class AnalyticsController {
       query.date,
       query.limit || 10,
       query.cursor
+    );
+  }
+
+  @Get('/:integration/posts')
+  async getIntegrationPosts(
+    @GetOrgFromRequest() org: Organization,
+    @Param('integration') integration: string,
+    @Query('date') date: string
+  ) {
+    return this._postsService.getChannelPostsAnalytics(
+      org.id,
+      integration,
+      +date
     );
   }
 

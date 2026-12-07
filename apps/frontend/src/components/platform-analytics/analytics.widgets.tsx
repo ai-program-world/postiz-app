@@ -529,7 +529,7 @@ const useAnalyticsMorePosts = (
     (index, previous) => {
       const cursor = index === 0 ? firstCursor : previous?.nextCursor;
       return cursor
-        ? `/analytics/${integrationId}/posts?date=${date}&limit=${ANALYTICS_POSTS_PAGE_SIZE}&cursor=${encodeURIComponent(
+        ? `/analytics/${integrationId}/platform-posts?date=${date}&limit=${ANALYTICS_POSTS_PAGE_SIZE}&cursor=${encodeURIComponent(
             cursor
           )}`
         : null;
@@ -808,14 +808,21 @@ export const AnalyticsPostsLeaderboard: FC<{
   );
 };
 
+// kpiItems go to the headline tiles and the chart; curves (not one point per
+// day), list breakdowns and post leaderboards get cards of their own
 export function splitAnalyticsSections(items: RichAnalyticsItem[] = []) {
   const kpiItems: RichAnalyticsItem[] = [];
+  const curveItems: RichAnalyticsItem[] = [];
   const breakdownItems: RichAnalyticsItem[] = [];
   const postLeaderboardItems: RichAnalyticsItem[] = [];
 
   for (const item of items) {
     if (item.posts && item.posts.length > 0) {
       postLeaderboardItems.push(item);
+      continue;
+    }
+    if (item.curve) {
+      curveItems.push(item);
       continue;
     }
     if (item.breakdown && item.breakdown.length > 0) {
@@ -834,5 +841,101 @@ export function splitAnalyticsSections(items: RichAnalyticsItem[] = []) {
     kpiItems.push(item);
   }
 
-  return { kpiItems, breakdownItems, postLeaderboardItems };
+  return { kpiItems, curveItems, breakdownItems, postLeaderboardItems };
 }
+
+// When the numbers were loaded, and a button that loads them again from the
+// platform instead of the cache
+export const AnalyticsRefreshBar: FC<{
+  updatedAt?: string;
+  refreshing: boolean;
+  onRefresh: () => void;
+}> = ({ updatedAt, refreshing, onRefresh }) => {
+  const t = useT();
+  const updatedAtDisplay = useMemo(() => {
+    const parsed = updatedAt ? dayjs(updatedAt) : undefined;
+    return parsed?.isValid() ? parsed.format('YYYY-MM-DD HH:mm') : null;
+  }, [updatedAt]);
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-[10px]">
+      <div className="text-[13px] text-textItemBlur">
+        {updatedAtDisplay && (
+          <span>
+            {t('analytics_last_updated', 'Last updated')}: {updatedAtDisplay}
+          </span>
+        )}
+      </div>
+      <button
+        type="button"
+        onClick={onRefresh}
+        disabled={refreshing}
+        className={clsx(
+          'inline-flex items-center gap-[6px] px-[12px] py-[6px] text-[13px] font-medium rounded-[8px] border border-newTableBorder bg-newTableHeader hover:border-[#612bd3]/60 transition-colors',
+          refreshing && 'opacity-60 cursor-not-allowed'
+        )}
+      >
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          className={clsx(refreshing && 'animate-spin')}
+        >
+          <path d="M23 4v6h-6M1 20v-6h6" />
+          <path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15" />
+        </svg>
+        {refreshing
+          ? t('refreshing_analytics', 'Refreshing...')
+          : t('force_refresh_analytics', 'Refresh Data')}
+      </button>
+    </div>
+  );
+};
+
+// The cards the headline tiles can't show: retention curves and breakdowns
+// listed by country, age, traffic source...
+export const AnalyticsExtraCards: FC<{
+  curveItems: RichAnalyticsItem[];
+  breakdownItems: RichAnalyticsItem[];
+}> = ({ curveItems, breakdownItems }) => {
+  const t = useT();
+
+  return (
+    <>
+      {curveItems.length > 0 && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-[16px]">
+          {curveItems.map((item, index) => (
+            <AnalyticsKpiCard
+              key={`curve-${item.label}-${index}`}
+              item={item}
+              index={index}
+            />
+          ))}
+        </div>
+      )}
+
+      {breakdownItems.length > 0 && (
+        <div className="flex flex-col gap-[12px]">
+          <h3 className="text-[16px] font-semibold text-newTableText">
+            {t(
+              'section_audience_traffic',
+              'Audience, Traffic & Content Breakdown'
+            )}
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-[16px]">
+            {breakdownItems.map((item, index) => (
+              <AnalyticsBreakdownCard
+                key={`bd-${item.label}-${index}`}
+                item={item}
+                index={index}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+    </>
+  );
+};
