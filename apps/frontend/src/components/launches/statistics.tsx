@@ -1,6 +1,5 @@
 import React, { FC, Fragment, useCallback, useMemo, useState } from 'react';
 import useSWR from 'swr';
-import dayjs from 'dayjs';
 import clsx from 'clsx';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
@@ -8,11 +7,24 @@ import { Select } from '@gitroom/react/form/select';
 import { LoadingComponent } from '@gitroom/frontend/components/layout/loading';
 import { MissingReleaseModal } from '@gitroom/frontend/components/launches/missing-release.modal';
 import {
-  AnalyticsBreakdownCard,
-  AnalyticsKpiCard,
+  AnalyticsMetric,
+  MetricTile,
+  formatMetric,
+  isSeries,
+  metricTotal,
+} from '@gitroom/frontend/components/platform-analytics/analytics.metric';
+import { BreakdownPanels } from '@gitroom/frontend/components/platform-analytics/analytics.breakdowns';
+import { AnalyticsChart } from '@gitroom/frontend/components/platform-analytics/analytics.chart';
+import {
+  AnalyticsExtraCards,
+  AnalyticsRefreshBar,
   RichAnalyticsItem,
   splitAnalyticsSections,
+  translateMetricLabel,
 } from '@gitroom/frontend/components/platform-analytics/analytics.widgets';
+
+// Headline numbers of a post, the rest in one line under them
+const MAX_TILES = 4;
 
 export const StatisticsModal: FC<{
   postId: string;
@@ -53,10 +65,16 @@ export const StatisticsModal: FC<{
     if (refreshing) return;
     setRefreshing(true);
     try {
-      const fresh = await (
-        await fetch(`/analytics/post/${postId}?date=${dateRange}&refresh=true`)
-      ).json();
-      await mutateAnalytics(fresh, { revalidate: false });
+      const res = await fetch(
+        `/analytics/post/${postId}?date=${dateRange}&refresh=true`
+      );
+      const fresh = res.ok ? await res.json() : undefined;
+      // an error keeps the numbers already on screen
+      if (Array.isArray(fresh)) {
+        await mutateAnalytics(fresh, { revalidate: false });
+      }
+    } catch (err) {
+      // a network error keeps the numbers already on screen
     } finally {
       setRefreshing(false);
     }
@@ -73,21 +91,18 @@ export const StatisticsModal: FC<{
     ];
   }, [t]);
 
-  const { kpiItems, breakdownItems } = useMemo(() => {
-    if (!analyticsData || !Array.isArray(analyticsData)) {
-      return { kpiItems: [], breakdownItems: [] };
-    }
-    return splitAnalyticsSections(analyticsData as RichAnalyticsItem[]);
-  }, [analyticsData]);
-
-  const updatedAtDisplay = useMemo(() => {
-    const raw = Array.isArray(analyticsData)
-      ? analyticsData[0]?.updatedAt
-      : undefined;
-    if (!raw) return null;
-    const parsed = dayjs(raw);
-    return parsed.isValid() ? parsed.format('YYYY-MM-DD HH:mm') : null;
-  }, [analyticsData]);
+  const { kpiItems, curveItems, breakdownItems } = useMemo(
+    () =>
+      splitAnalyticsSections(
+        Array.isArray(analyticsData)
+          ? (analyticsData as RichAnalyticsItem[])
+          : []
+      ),
+    [analyticsData]
+  );
+  // curves and list breakdowns get cards of their own
+  const metrics: AnalyticsMetric[] = kpiItems as AnalyticsMetric[];
+  const series = metrics.find((metric) => isSeries(metric));
 
   const isLoading = isLoadingStatistics || isLoadingAnalytics;
 
@@ -108,87 +123,84 @@ export const StatisticsModal: FC<{
           {analyticsData &&
             Array.isArray(analyticsData) &&
             analyticsData.length > 0 && (
-              <div className="flex flex-col gap-[16px]">
-                <div className="flex flex-wrap items-center justify-between gap-[12px]">
-                  <div className="flex flex-col gap-[2px]">
-                    <h3 className="text-[18px] font-[500]">
-                      {t('post_analytics', 'Post Analytics')}
-                    </h3>
-                    {updatedAtDisplay && (
-                      <span className="text-[12px] text-gray-400">
-                        {t('analytics_last_updated', 'Last updated')}:{' '}
-                        {updatedAtDisplay}
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-[10px]">
-                    <button
-                      type="button"
-                      onClick={handleForceRefresh}
-                      disabled={refreshing}
-                      className={clsx(
-                        'inline-flex items-center gap-[6px] px-[12px] py-[8px] text-[13px] font-medium rounded-[8px] border border-newTableBorder bg-newTableHeader hover:border-[#612bd3]/60 transition-colors',
-                        refreshing && 'opacity-60 cursor-not-allowed'
-                      )}
+              <div className="flex flex-col gap-[14px]">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-[18px] font-[500]">
+                    {t('post_analytics', 'Post Analytics')}
+                  </h3>
+                  <div className="max-w-[150px]">
+                    <Select
+                      label=""
+                      name="date"
+                      disableForm={true}
+                      hideErrors={true}
+                      value={dateRange}
+                      onChange={(e) => setDateRange(+e.target.value)}
                     >
-                      <svg
-                        width="14"
-                        height="14"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        className={clsx(refreshing && 'animate-spin')}
-                      >
-                        <path d="M23 4v6h-6M1 20v-6h6" />
-                        <path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15" />
-                      </svg>
-                      {refreshing
-                        ? t('refreshing_analytics', 'Refreshing...')
-                        : t('force_refresh_analytics', 'Refresh Data')}
-                    </button>
-                    <div className="w-[130px]">
-                      <Select
-                        label=""
-                        name="date"
-                        disableForm={true}
-                        hideErrors={true}
-                        value={dateRange}
-                        onChange={(e) => setDateRange(+e.target.value)}
-                      >
-                        {dateOptions.map((option) => (
-                          <option key={option.key} value={option.key}>
-                            {option.value}
-                          </option>
-                        ))}
-                      </Select>
-                    </div>
+                      {dateOptions.map((option) => (
+                        <option key={option.key} value={option.key}>
+                          {option.value}
+                        </option>
+                      ))}
+                    </Select>
                   </div>
                 </div>
-
-                {kpiItems.length > 0 && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-[16px]">
-                    {kpiItems.map((p, index) => (
-                      <AnalyticsKpiCard
-                        key={`post-kpi-${p.label}-${index}`}
-                        item={p}
-                        index={index}
+                <AnalyticsRefreshBar
+                  updatedAt={analyticsData[0]?.updatedAt}
+                  refreshing={refreshing}
+                  onRefresh={handleForceRefresh}
+                />
+                {!!metrics.length && (
+                  <div
+                    className={clsx(
+                      'grid gap-[1px] rounded-[12px] overflow-hidden border border-newTableBorder bg-newTableBorder mobile:grid-cols-2',
+                      [
+                        '',
+                        'grid-cols-1',
+                        'grid-cols-2',
+                        'grid-cols-3',
+                        'grid-cols-4',
+                      ][Math.min(metrics.length, MAX_TILES)]
+                    )}
+                  >
+                    {metrics.slice(0, MAX_TILES).map((metric, index, tiles) => (
+                      <MetricTile
+                        key={metric.label}
+                        metric={metric}
+                        // an odd last tile on phones takes the whole row
+                        className={clsx(
+                          index === tiles.length - 1 &&
+                            index % 2 === 0 &&
+                            'mobile:col-span-2'
+                        )}
                       />
                     ))}
                   </div>
                 )}
-
-                {breakdownItems.length > 0 && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-[16px]">
-                    {breakdownItems.map((p, index) => (
-                      <AnalyticsBreakdownCard
-                        key={`post-bd-${p.label}-${index}`}
-                        item={p}
-                        index={index}
-                      />
+                {metrics.length > MAX_TILES && (
+                  <div className="flex flex-wrap gap-x-[20px] gap-y-[6px] text-[14px]">
+                    {metrics.slice(MAX_TILES).map((metric) => (
+                      <div key={metric.label} className="flex gap-[6px]">
+                        <span className="text-textItemBlur">
+                          {translateMetricLabel(t, metric.label)}
+                        </span>
+                        <span className="font-[500] tabular-nums">
+                          {formatMetric(metricTotal(metric), metric)}
+                        </span>
+                      </div>
                     ))}
                   </div>
                 )}
+                <BreakdownPanels metrics={metrics} />
+                {series && (
+                  <div className="p-[16px] bg-newTableHeader border border-newTableBorder rounded-[12px]">
+                    <AnalyticsChart metric={series} className="h-[220px]" />
+                  </div>
+                )}
+                <AnalyticsExtraCards
+                  curveItems={curveItems}
+                  breakdownItems={breakdownItems}
+                />
               </div>
             )}
 
@@ -202,25 +214,25 @@ export const StatisticsModal: FC<{
                 {t('no_short_link_results', 'No short link results')}
               </div>
             ) : (
-              <div className="grid grid-cols-3">
-                <div className="bg-forth p-[4px] rounded-tl-lg">
+              <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)_80px] rounded-[12px] overflow-hidden border border-newTableBorder text-[14px]">
+                <div className="bg-newTableHeader px-[12px] py-[8px] text-[12px] font-[500] uppercase text-textItemBlur">
                   {t('short_link', 'Short Link')}
                 </div>
-                <div className="bg-forth p-[4px]">
+                <div className="bg-newTableHeader px-[12px] py-[8px] text-[12px] font-[500] uppercase text-textItemBlur">
                   {t('original_link', 'Original Link')}
                 </div>
-                <div className="bg-forth p-[4px] rounded-tr-lg">
+                <div className="bg-newTableHeader px-[12px] py-[8px] text-[12px] font-[500] uppercase text-textItemBlur text-end">
                   {t('clicks', 'Clicks')}
                 </div>
                 {statisticsData?.clicks?.map((p: any) => (
                   <Fragment key={p.short}>
-                    <div className="p-[4px] py-[10px] bg-customColor6">
+                    <div className="px-[12px] py-[10px] border-t border-newTableBorder truncate">
                       {p.short}
                     </div>
-                    <div className="p-[4px] py-[10px] bg-customColor6">
+                    <div className="px-[12px] py-[10px] border-t border-newTableBorder truncate">
                       {p.original}
                     </div>
-                    <div className="p-[4px] py-[10px] bg-customColor6">
+                    <div className="px-[12px] py-[10px] border-t border-newTableBorder text-end tabular-nums">
                       {p.clicks}
                     </div>
                   </Fragment>

@@ -19,6 +19,7 @@ import {
 } from '@prisma/client';
 import { GetPostsDto } from '@gitroom/nestjs-libraries/dtos/posts/get.posts.dto';
 import { GetPostsListDto } from '@gitroom/nestjs-libraries/dtos/posts/get.posts.list.dto';
+import { SearchPostsDto } from '@gitroom/nestjs-libraries/dtos/posts/search.posts.dto';
 import { groupBy, shuffle, uniq, uniqBy } from 'lodash';
 import pLimit from 'p-limit';
 import { v4 as uuidv4 } from 'uuid';
@@ -60,6 +61,7 @@ import { stripHtmlValidation } from '@gitroom/helpers/utils/strip.html.validatio
 import { postContentPlainText } from '@gitroom/helpers/utils/sanitize.post.content';
 import { CreatePublicCommentDto } from '@gitroom/nestjs-libraries/dtos/comments/add.comment.dto';
 import { countLength } from '@gitroom/helpers/utils/count.length';
+import { AutomationService } from '@gitroom/nestjs-libraries/database/prisma/automations/automation.service';
 
 type PostWithConditionals = Post & {
   integration?: Integration;
@@ -77,7 +79,8 @@ export class PostsService {
     private _shortLinkService: ShortLinkService,
     private _openaiService: OpenaiService,
     private _temporalService: TemporalService,
-    private _refreshIntegrationService: RefreshIntegrationService
+    private _refreshIntegrationService: RefreshIntegrationService,
+    private _automationService: AutomationService
   ) {}
 
   searchForMissingThreeHoursPosts() {
@@ -389,11 +392,14 @@ export class PostsService {
     try {
       const { releaseId } = await this.resolveRelease(orgId, post);
 
-      const rawAnalytics = await integrationProvider.postAnalytics(
-        getIntegration.internalId,
-        getIntegration.token,
-        releaseId,
-        days
+      const rawAnalytics = this._integrationService.withPeriodTotals(
+        await integrationProvider.postAnalytics(
+          getIntegration.internalId,
+          getIntegration.token,
+          releaseId,
+          days,
+          getIntegration
+        )
       );
       const updatedAt = new Date().toISOString();
       const loadAnalytics = (rawAnalytics || []).map((item) => ({
@@ -462,6 +468,77 @@ export class PostsService {
     );
 
     return { days, results };
+  }
+
+  // The channel's latest published posts of the period with each one's
+  // metrics, for the analytics page. Loaded one after another, so a token
+  // refresh made by the first post is reused by the next ones instead of
+  // racing it; each post's metrics are cached like the statistics modal's.
+  async getChannelPostsAnalytics(
+    orgId: string,
+    integrationId: string,
+    date: number
+  ) {
+    const days = date > 0 ? date : 7;
+
+    // Nothing to load for a channel that can't be called or has no post metrics
+    const integration = await this._integrationService.getIntegrationById(
+      orgId,
+      integrationId
+    );
+    if (
+      !integration ||
+      integration.deletedAt ||
+      integration.disabled ||
+      integration.refreshNeeded ||
+      !this._integrationManager.getSocialIntegration(
+        integration.providerIdentifier
+      )?.postAnalytics
+    ) {
+      return [];
+    }
+
+    const posts = await this._postRepository.getPublishedPostsByIntegration(
+      orgId,
+      integrationId,
+      dayjs().subtract(days, 'day').toDate(),
+      10
+    );
+
+    const list = [];
+    for (const post of posts) {
+      const analytics = await this.checkPostAnalytics(orgId, post.id, days);
+
+      let media: { path?: string; thumbnail?: string } | undefined;
+      try {
+        media = JSON.parse(post.image || '[]')?.[0];
+      } catch (err) {
+        media = undefined;
+      }
+
+      list.push({
+        id: post.id,
+        // by characters, so an emoji or a styled letter is never cut in half
+        content: Array.from(
+          stripHtmlValidation('normal', post.content || '', true)
+        )
+          .slice(0, 200)
+          .join(''),
+        image: media?.thumbnail || media?.path || '',
+        publishDate: post.publishDate,
+        releaseURL: post.releaseURL,
+        analytics: Array.isArray(analytics)
+          ? analytics.map((metric) => ({
+              label: metric.label,
+              total: metric.total ?? String(metric.data?.[0]?.total ?? ''),
+              ...(metric.average ? { average: true } : {}),
+              ...(metric.ratio ? { ratio: true } : {}),
+            }))
+          : [],
+      });
+    }
+
+    return list;
   }
 
   async getStatistics(orgId: string, id: string) {
@@ -598,6 +675,10 @@ export class PostsService {
     return minifyPostsList(
       await this._postRepository.getPostsList(orgId, query)
     );
+  }
+
+  searchPosts(orgId: string, query: SearchPostsDto) {
+    return this._postRepository.searchPosts(orgId, query);
   }
 
   async updateMedia(id: string, imagesList: any[], convertToJPEG = false) {
@@ -848,7 +929,14 @@ export class PostsService {
       ),
       integrationPicture: posts[0]?.integration?.picture,
       integration: posts[0].integrationId,
-      settings: JSON.parse(posts[0].settings || '{}'),
+      // the editor keeps the automation with the channel's settings, it is
+      // taken out of them again when the post is saved
+      settings: {
+        ...JSON.parse(posts[0].settings || '{}'),
+        ...(posts[0].automationId
+          ? { automationId: posts[0].automationId }
+          : {}),
+      },
     };
   }
 
@@ -1221,6 +1309,22 @@ export class PostsService {
   ): Promise<any[]> {
     const postList = [];
     const batchId = uuidv4();
+
+    // an automation of another organization or platform is never attached,
+    // and one that was deleted since the editor loaded the post is removed
+    for (const post of body.posts) {
+      if (
+        post.automationId &&
+        !(await this._automationService.canAttach(
+          orgId,
+          post.automationId,
+          (post.settings as any)?.__type
+        ))
+      ) {
+        post.automationId = '';
+      }
+    }
+
     for (const post of body.posts) {
       // the posts to update can't belong to another organization, an id that
       // doesn't exist yet is a new post (the editor makes one for every post)
@@ -1282,6 +1386,14 @@ export class PostsService {
 
       if (!posts?.length) {
         return [] as any[];
+      }
+
+      // the platform sends the comments only to a subscribed channel, saving a
+      // post is also the moment to renew a subscription the platform dropped
+      if (post.automationId) {
+        this._automationService
+          .subscribeIntegration(orgId, post.integration.id)
+          .catch(() => {});
       }
 
       const existingIds = (post.value || []).map((p) => p.id).filter(Boolean);
@@ -1542,6 +1654,13 @@ export class PostsService {
     action: 'schedule' | 'update' = 'schedule'
   ) {
     const getPostById = await this._postRepository.getPostById(id, orgId);
+    const queued = getPostById.state === 'QUEUE';
+
+    if (queued && action !== 'schedule' && dayjs(date).isBefore(dayjs())) {
+      throw new BadRequestException(
+        'A scheduled post cannot be moved to a date that already passed'
+      );
+    }
 
     // schedule: Set status to QUEUE and change date (reschedule the post)
     // update: Just change the date without changing the status
@@ -1553,7 +1672,8 @@ export class PostsService {
       action
     );
 
-    if (action === 'schedule') {
+    // A scheduled post always waits for its new date
+    if (action === 'schedule' || queued) {
       try {
         await this.startWorkflow(
           getPostById.integration.providerIdentifier

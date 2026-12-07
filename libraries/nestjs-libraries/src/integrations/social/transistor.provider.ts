@@ -144,6 +144,10 @@ export class TransistorProvider
     );
   }
 
+  analyticsDays() {
+    return [7, 30, 90];
+  }
+
   async analytics(
     id: string,
     accessToken: string,

@@ -3,7 +3,7 @@ initializeSentry('backend', true);
 import compression from 'compression';
 
 import { loadSwagger } from '@gitroom/helpers/swagger/load.swagger';
-import { json } from 'express';
+import { json, raw } from 'express';
 import { Runtime } from '@temporalio/worker';
 Runtime.install({ shutdownSignals: [] });
 
@@ -67,8 +67,32 @@ async function start() {
     })
   );
 
+  // CopilotKit only looks for "application/json" anywhere in the content
+  // type, so text/plain;application/json would reach the agent from any site
+  // as a simple request: the visitor's cookie, no CORS preflight. A real JSON
+  // content type makes the browser ask CORS first
+  app.use('/copilot/{*splat}', (req: any, res: any, next: any) => {
+    if (req.method === 'POST' && !req.is('application/json')) {
+      return res.status(415).json({ message: 'Expected application/json' });
+    }
+    next();
+  });
+
   app.use(['/copilot/{*splat}', '/posts'], (req: any, res: any, next: any) => {
     json({ limit: '50mb' })(req, res, next);
+  });
+
+  // Meta delivers many comments in one automation webhook: the bytes are
+  // kept as they came, the signature is checked over them and only then they
+  // are parsed. Keep parsers wrapped like the one above: a json or urlencoded
+  // parser registered directly makes Nest skip its global one.
+  app.use('/public/automations', (req: any, res: any, next: any) => {
+    raw({ type: '*/*', limit: '5mb' })(req, res, (err?: any) => {
+      if (!err && Buffer.isBuffer(req.body)) {
+        req.rawBody = req.body;
+      }
+      next(err);
+    });
   });
 
   app.use(cookieParser());

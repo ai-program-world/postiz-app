@@ -310,7 +310,7 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
       refresh_token: refreshToken,
     };
 
-    const { access_token, refresh_token, ...all } = await (
+    const { access_token, refresh_token, expires_in } = await (
       await fetch('https://open.tiktokapis.com/v2/oauth/token/', {
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
@@ -338,7 +338,7 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
 
     return {
       refreshToken: refresh_token,
-      expiresIn: dayjs().add(23, 'hours').unix() - dayjs().unix(),
+      expiresIn: Math.min(Number(expires_in) || 7200, 7200),
       accessToken: access_token,
       id: open_id.replace(/-/g, ''),
       name: display_name,
@@ -387,7 +387,7 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
       }${process?.env?.FRONTEND_URL}/integrations/social/tiktok`,
     };
 
-    const { access_token, refresh_token, scope } = await (
+    const { access_token, refresh_token, scope, expires_in } = await (
       await fetch('https://open.tiktokapis.com/v2/oauth/token/', {
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
@@ -420,7 +420,7 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
       name: display_name,
       accessToken: access_token,
       refreshToken: refresh_token,
-      expiresIn: dayjs().add(23, 'hours').unix() - dayjs().unix(),
+      expiresIn: Math.min(Number(expires_in) || 7200, 7200),
       picture: avatar_url,
       username: username,
     };
@@ -1179,6 +1179,10 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
     return allVideos;
   }
 
+  analyticsDays() {
+    return [7, 30, 90];
+  }
+
   async analytics(
     id: string,
     accessToken: string,
@@ -1207,6 +1211,9 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
       this.throwIfTiktokOpenAuthError(userStatsData, userStatsResponse.status);
       const userStats = userStatsData?.data?.user;
 
+      // Every value is a snapshot taken now (account levels and the lifetime
+      // counts of the latest videos), hence 'latest'. The API has no date
+      // range for any of them, so there is no previous period to load.
       const result: AnalyticsData[] = [];
 
       if (userStats) {
