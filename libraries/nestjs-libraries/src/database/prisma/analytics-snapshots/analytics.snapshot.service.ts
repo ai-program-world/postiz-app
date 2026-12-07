@@ -437,6 +437,7 @@ export class AnalyticsSnapshotService {
           aggregation: 'sum',
           category: 'overview',
           note,
+          total: String(data.reduce((sum, point) => sum + Number(point.total), 0)),
           data,
         };
       })

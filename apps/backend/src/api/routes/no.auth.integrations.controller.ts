@@ -63,10 +63,16 @@ export class NoAuthIntegrationsController {
     const integrationProvider =
       this._integrationManager.getSocialIntegration(integration);
 
+    // Every connect starts from an auth URL, which stored a code verifier and
+    // the provider under the state: a state only connects that provider, and
+    // credential providers (which don't use the verifier) still need it, so
+    // their state can't be reused once it connected a channel
+    const storedVerifier = await ioRedis.get(`login:${body.state}`);
+    const stateProvider = await ioRedis.get(`provider:${body.state}`);
     const getCodeVerifier = integrationProvider.customFields
       ? 'none'
-      : await ioRedis.get(`login:${body.state}`);
-    if (!getCodeVerifier) {
+      : storedVerifier;
+    if (!storedVerifier || (stateProvider && stateProvider !== integration)) {
       // The state expires after an hour and is deleted once used (page reload)
       throw new HttpException(
         'This connection link expired or was already used, please connect the channel again',
@@ -103,6 +109,9 @@ export class NoAuthIntegrationsController {
       await ioRedis.del(`onboarding:${body.state}`);
     }
 
+    // the login that did a reconnect, the channel's root moves to it
+    let reconnectedBy: string | undefined;
+
     const {
       error,
       accessToken,
@@ -113,6 +122,7 @@ export class NoAuthIntegrationsController {
       picture,
       username,
       additionalSettings,
+      scopes,
       // eslint-disable-next-line no-async-promise-executor
     } = await new Promise<AuthTokenDetails>(async (res) => {
       try {
@@ -145,6 +155,7 @@ export class NoAuthIntegrationsController {
               refresh,
               auth.accessToken
             );
+            reconnectedBy = auth.id ? String(auth.id) : undefined;
             // keep the fresh refresh token and expiration from the new
             // authentication, otherwise the stored refresh token is wiped and
             // the channel breaks again as soon as the access token expires
@@ -152,6 +163,7 @@ export class NoAuthIntegrationsController {
               ...newAuth,
               refreshToken: auth.refreshToken,
               expiresIn: auth.expiresIn,
+              scopes: auth.scopes,
             });
           } catch (err: any) {
             return res({
@@ -272,6 +284,44 @@ export class NoAuthIntegrationsController {
       );
     }
 
+    const existing = await this._integrationService.getIntegrationByInternalId(
+      org.id,
+      String(id)
+    );
+
+    // The save matches a channel by its id alone, so an id the workspace
+    // already has on another provider would take that channel over. Credential
+    // and web3 providers get the id from what the person typed or from a
+    // server they chose, not from the platform, so they never replace a
+    // channel of another provider
+    if (
+      existing &&
+      existing.providerIdentifier !== integration &&
+      (integrationProvider.customFields ||
+        integrationProvider.isWeb3 ||
+        integrationProvider.externalUrl)
+    ) {
+      throw new NotEnoughScopes(
+        'This account is already connected to this workspace as another channel'
+      );
+    }
+
+    // The guard skips this route (no org on the request), and the plan was
+    // checked when the auth URL was made, up to an hour ago
+    if (!existing) {
+      const ability = await this._permissionsService.check(
+        org.id,
+        org.createdAt,
+        'USER',
+        [[AuthorizationActions.Create, Sections.CHANNEL]]
+      );
+      if (!ability.can(AuthorizationActions.Create, Sections.CHANNEL)) {
+        throw new NotEnoughScopes(
+          'This Postiz workspace reached the channel limit of its plan, it has to be upgraded before another channel can be added'
+        );
+      }
+    }
+
     const createUpdate =
       await this._integrationService.createOrUpdateIntegration(
         additionalSettings,
@@ -299,8 +349,29 @@ export class NoAuthIntegrationsController {
           ? AuthService.fixedEncryption(
               Buffer.from(body.code, 'base64').toString()
             )
-          : undefined
+          : undefined,
+        // a oneTimeToken provider shares its tokens by root, so every connect
+        // states it: the login that reconnected, or the id it connected with
+        // (its login) when there was no page to reconnect
+        reconnectedBy ||
+          (integrationProvider.oneTimeToken &&
+          !(refresh && integrationProvider.reConnect)
+            ? String(id)
+            : undefined)
       );
+
+    // a credential provider's state stays usable while the typed details are
+    // wrong, and is used up by the connect that saved a channel
+    if (integrationProvider.customFields) {
+      await ioRedis.del(`login:${body.state}`);
+    }
+
+    // lets the dashboard ask for a reconnect when a feature needs more
+    if (scopes) {
+      await this._integrationService
+        .saveScopes(org.id, createUpdate.id, scopes)
+        .catch(() => {});
+    }
 
     this._refreshIntegrationService
       .startRefreshWorkflow(org.id, createUpdate.id, integrationProvider)
@@ -332,6 +403,30 @@ export class NoAuthIntegrationsController {
       await ioRedis.del(`redirect:${body.state}`);
     }
 
+    // A connect link without allowMultiple keeps the picker to one page
+    const multiAdd =
+      integrationProvider.multiAdd &&
+      !(await ioRedis.get(`singlePage:${body.state}`));
+
+    // Several pages can be picked: the picker marks the pages that are
+    // already channels (a page id is the channel's internal id) and caps the
+    // others at the free slots plus the one this login holds, without the
+    // workspace's plan details reaching a connect link
+    let maxNew: number | undefined;
+    if (multiAdd && pages.length) {
+      const connected = new Set(
+        (await this._integrationService.getIntegrationsList(org.id))
+          .filter((p) => !p.refreshNeeded)
+          .map((p) => p.internalId)
+      );
+      pages = pages.map((page) => ({
+        ...page,
+        connected: connected.has(String(page.id)),
+      }));
+      const left = await this._permissionsService.channelsLeft(org.id);
+      maxNew = left === undefined ? undefined : Math.max(1, left + 1);
+    }
+
     const extensionToken = integrationProvider.isChromeExtension
       ? AuthService.signJWT({
           integrationId: createUpdate.id,
@@ -355,11 +450,15 @@ export class NoAuthIntegrationsController {
       ...safeIntegration,
       onboarding: onboarding === 'true',
       pages,
+      ...(multiAdd ? { multiAdd: true, maxNew } : {}),
       ...(returnURL ? { returnURL } : {}),
       ...(extensionToken ? { extensionToken } : {}),
     };
   }
 
+  // Capped per IP, since a save can ask the platform about many pages
+  @UseGuards(ThrottlerRealIpGuard)
+  @Throttle({ default: { limit: 30, ttl: 3600000 } })
   @Post('/public/provider/:id/connect')
   async saveProviderPage(@Param('id') id: string, @Body() body: any) {
     if (!body.state) {
@@ -372,6 +471,23 @@ export class NoAuthIntegrationsController {
     }
 
     const org = await this._organizationService.getOrgById(organization);
+
+    if (Array.isArray(body.pages)) {
+      if (await ioRedis.get(`singlePage:${body.state}`)) {
+        throw new HttpException('Invalid request', 400);
+      }
+      return this._integrationService.saveProviderPages(
+        org.id,
+        id,
+        body.pages,
+        async () =>
+          (
+            await this._permissionsService.check(org.id, org.createdAt, 'USER', [
+              [AuthorizationActions.Create, Sections.CHANNEL],
+            ])
+          ).can(AuthorizationActions.Create, Sections.CHANNEL)
+      );
+    }
 
     return this._integrationService.saveProviderPage(org.id, id, body);
   }
