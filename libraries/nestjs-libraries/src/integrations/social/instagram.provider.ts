@@ -1336,10 +1336,13 @@ export class InstagramProvider
     return [7, 30, 90];
   }
 
+  // `offset` is never set: analyticsPreviousPeriod stays off, analytics()
+  // compares with the previous period itself (percentageChange)
   async analytics(
     id: string,
     token: string,
     date: number,
+    offset = 0,
     type = 'graph.facebook.com'
   ): Promise<AnalyticsData[]> {
     const [accessToken] = token.split('___');

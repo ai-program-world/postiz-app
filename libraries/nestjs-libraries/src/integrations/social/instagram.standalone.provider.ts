@@ -323,6 +323,7 @@ export class InstagramStandaloneProvider
       id,
       accessToken,
       date,
+      0,
       'graph.instagram.com'
     );
   }
