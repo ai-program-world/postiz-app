@@ -33,6 +33,15 @@ export class InfiniteWorkflowRegister implements OnModuleInit {
             taskQueue: 'main',
           });
       } catch (err) {}
+
+      try {
+        await this._temporalService.client
+          ?.getRawClient()
+          ?.workflow?.start('postAnalyticsSnapshotWorkflow', {
+            workflowId: 'post-analytics-snapshot-workflow',
+            taskQueue: 'main',
+          });
+      } catch (err) {}
     }
   }
 }

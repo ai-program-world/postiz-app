@@ -298,6 +298,9 @@ export interface SocialProvider
   // cannot be refreshed and does not expire on its stored expiration date,
   // or those calls don't use it
   noRefreshBeforeCall?: boolean;
+  // postAnalytics returns lifetime totals: analyticsSnapshotWorkflow stores
+  // them over time for published posts, to show the growth in a date range
+  postAnalyticsHistory?: boolean;
   refreshErrorMessage?(err: any): string | undefined;
   dto?: any;
   maxLength: (additionalSettings?: any, settings?: any) => number;

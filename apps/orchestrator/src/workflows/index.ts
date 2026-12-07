@@ -21,6 +21,7 @@ export * from './generate.video.workflow';
 export * from './process.media.workflow';
 export * from './clipping.workflow';
 export * from './analytics.snapshot.workflow';
+export * from './post.analytics.snapshot.workflow';
 export * from './encrypt.tokens.workflow';
 export * from './automation.workflow';
 export * from './automation.cleanup.workflow';

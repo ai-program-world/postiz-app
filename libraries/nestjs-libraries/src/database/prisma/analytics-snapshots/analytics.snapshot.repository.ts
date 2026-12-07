@@ -10,7 +10,9 @@ export class AnalyticsSnapshotRepository {
   constructor(
     private _integration: PrismaRepository<'integration'>,
     private _analyticsSnapshot: PrismaRepository<'analyticsSnapshot'>,
-    private _storyInsight: PrismaRepository<'storyInsight'>
+    private _storyInsight: PrismaRepository<'storyInsight'>,
+    private _post: PrismaRepository<'post'>,
+    private _postInsightSnapshot: PrismaRepository<'postInsightSnapshot'>
   ) {}
 
   // Paged by id; for snapshots only channels that have no row for `missingOn`
@@ -128,6 +130,84 @@ export class AnalyticsSnapshotRepository {
         metrics: true,
       },
       orderBy: { publishedAt: 'desc' },
+    });
+  }
+
+  // Published posts in [publishedAfter, publishedBefore) without a snapshot
+  // taken at or after `takenAfter`, paged by id like getSyncIntegrations
+  getDuePostInsightPosts(
+    providerIdentifiers: string[],
+    publishedAfter: Date,
+    publishedBefore: Date,
+    takenAfter: Date,
+    take: number,
+    cursor?: string
+  ) {
+    return this._post.model.post.findMany({
+      where: {
+        state: 'PUBLISHED',
+        deletedAt: null,
+        parentPostId: null,
+        publishDate: { gte: publishedAfter, lt: publishedBefore },
+        AND: [{ releaseId: { not: null } }, { releaseId: { not: 'missing' } }],
+        integration: {
+          providerIdentifier: { in: providerIdentifiers },
+          deletedAt: null,
+          disabled: false,
+          inBetweenSteps: false,
+          refreshNeeded: false,
+        },
+        ...(cursor ? { id: { gt: cursor } } : {}),
+        postInsightSnapshots: { none: { takenAt: { gte: takenAfter } } },
+      },
+      select: {
+        id: true,
+        organizationId: true,
+      },
+      orderBy: { id: 'asc' },
+      take,
+    });
+  }
+
+  createPostInsightSnapshot(
+    orgId: string,
+    integrationId: string,
+    postId: string,
+    takenAt: Date,
+    metrics: Record<string, number>
+  ) {
+    return this._postInsightSnapshot.model.postInsightSnapshot.create({
+      data: {
+        organizationId: orgId,
+        integrationId,
+        postId,
+        takenAt,
+        metrics,
+      },
+      select: { id: true },
+    });
+  }
+
+  getPostPublishDate(orgId: string, postId: string) {
+    return this._post.model.post.findFirst({
+      where: { id: postId, organizationId: orgId, deletedAt: null },
+      select: { publishDate: true },
+    });
+  }
+
+  // Every snapshot up to `until`: the one before a range start is its baseline
+  getPostInsightSnapshots(orgId: string, postId: string, until: Date) {
+    return this._postInsightSnapshot.model.postInsightSnapshot.findMany({
+      where: {
+        organizationId: orgId,
+        postId,
+        takenAt: { lte: until },
+      },
+      select: {
+        takenAt: true,
+        metrics: true,
+      },
+      orderBy: { takenAt: 'asc' },
     });
   }
 }

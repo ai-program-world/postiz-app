@@ -89,6 +89,7 @@ const FB_POSTS_PAGE_SIZE = 10;
 )
 export class FacebookProvider extends SocialAbstract implements SocialProvider {
   identifier = 'facebook';
+  postAnalyticsHistory = true;
   name = 'Facebook Page';
   isBetweenSteps = true;
   multiAdd = true;

@@ -49,6 +49,7 @@ model Organization {
   oauthAuthorizations OAuthAuthorization[]
   analyticsSnapshots  AnalyticsSnapshot[]
   storyInsights       StoryInsight[]
+  postInsightSnapshots PostInsightSnapshot[]
 
   @@index([apiKey])
   @@index([streakSince])
@@ -415,6 +416,7 @@ model Integration {
   posts                 Post[]
   analyticsSnapshots    AnalyticsSnapshot[]
   storyInsights         StoryInsight[]
+  postInsightSnapshots  PostInsightSnapshot[]
 
   @@unique([organizationId, internalId])
   @@index([internalId])
@@ -517,6 +519,7 @@ model Post {
   submittedForOrder          Orders?                   @relation(fields: [submittedForOrderId], references: [id])
   submittedForOrganization   Organization?             @relation("submittedForOrg", fields: [submittedForOrganizationId], references: [id])
   tags                       TagsPosts[]
+  postInsightSnapshots       PostInsightSnapshot[]
 
   @@index([group])
   @@index([batchId])
@@ -1965,6 +1968,24 @@ model AnalyticsSnapshot {
   integration    Integration  @relation(fields: [integrationId], references: [id])
 
   @@unique([integrationId, date])
+  @@index([organizationId])
+}
+
+// Lifetime numbers of a published post at one instant, so the growth between
+// any two instants (a date range in any timezone) can be computed later
+model PostInsightSnapshot {
+  id             String       @id @default(uuid())
+  organizationId String
+  integrationId  String
+  postId         String
+  takenAt        DateTime
+  metrics        Json
+  createdAt      DateTime     @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  integration    Integration  @relation(fields: [integrationId], references: [id])
+  post           Post         @relation(fields: [postId], references: [id])
+
+  @@index([postId, takenAt])
   @@index([organizationId])
 }
 

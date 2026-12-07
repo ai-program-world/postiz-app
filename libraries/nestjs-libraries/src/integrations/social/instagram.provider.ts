@@ -66,6 +66,7 @@ export class InstagramProvider
   implements SocialProvider
 {
   identifier = 'instagram';
+  postAnalyticsHistory = true;
   name = 'Instagram\n(Facebook Business)';
   // one Instagram webhook callback per Meta app, for both logins
   automationWebhookGroup = 'instagram';

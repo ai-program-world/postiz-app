@@ -36,6 +36,7 @@ export class InstagramStandaloneProvider
   implements SocialProvider
 {
   identifier = 'instagram-standalone';
+  postAnalyticsHistory = true;
   name = 'Instagram\n(Standalone)';
   // one Instagram webhook callback per Meta app, for both logins
   automationWebhookGroup = 'instagram';
