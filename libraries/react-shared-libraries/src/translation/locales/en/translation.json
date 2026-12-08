@@ -1308,5 +1308,10 @@
   "review_ask_stop_button": "Don't ask me again",
   "review_ask_stop_done": "Done, we won't ask you for a review again.",
   "review_ask_link_invalid": "This link is not valid.",
-  "analytics_vs_previous_period": "vs. previous period"
+  "analytics_vs_previous_period": "vs. previous period",
+  "play": "Play",
+  "stop": "Stop",
+  "tiktok_music_library_only": "Only trending tracks from TikTok's commercial music library can be attached here. Other TikTok sounds are not available.",
+  "tiktok_music_preview_unavailable": "Preview unavailable",
+  "instagram_audio_preview_unavailable": "Preview unavailable"
 }
