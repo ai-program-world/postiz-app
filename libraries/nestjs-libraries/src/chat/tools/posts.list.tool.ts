@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { Injectable } from '@nestjs/common';
 import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
 import { checkAuth } from '@gitroom/nestjs-libraries/chat/auth.context';
+import { POSTS_WIDGET_URI } from '@gitroom/nestjs-libraries/chat/ui/posts.widget';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 
@@ -32,6 +33,12 @@ export class PostsListTool implements AgentToolInterface {
           destructiveHint: false,
           idempotentHint: true,
           openWorldHint: false,
+        },
+        // apps that support MCP Apps show the posts by day in a widget
+        _meta: {
+          ui: {
+            resourceUri: POSTS_WIDGET_URI,
+          },
         },
       },
       description: `
@@ -95,6 +102,10 @@ Posts cannot be deleted through the Postiz tools - if the user wants to delete a
                 .describe(
                   'Only present when "includeAttachments" is true - pass the "path" values to integrationSchedulePostTool to reuse the media'
                 ),
+              integrationPicture: z
+                .string()
+                .nullable()
+                .describe("The channel's profile picture URL, null when it has none"),
             })
           ),
         }),
@@ -131,6 +142,7 @@ Posts cannot be deleted through the Postiz tools - if the user wants to delete a
               platform: p.integration?.providerIdentifier,
               integrationName: p.integration?.name,
               attachments: p.attachments,
+              integrationPicture: p.integration?.picture || null,
             })),
           },
         };

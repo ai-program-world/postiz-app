@@ -198,6 +198,16 @@
   "to_your_telegram_group_channel_and_click_here": "to your\n telegram group / channel and click here:",
   "connect_telegram": "Connect Telegram",
   "please_add_the_following_command_in_your_chat": "Please add the following command in your chat:",
+  "telegram_channel_tab": "Channel",
+  "telegram_group_tab": "Group",
+  "telegram_option_qr": "Scan the QR code with your phone",
+  "telegram_option_link": "Open the link on a device where Telegram is installed",
+  "telegram_option_search_channel": "Search for the bot in Telegram and add it as an admin of your channel",
+  "telegram_option_search_group": "Search for the bot in Telegram and add it as an admin of your group",
+  "telegram_search_risk": "Make sure the bot you add has exactly the username shown here.\nAdding any other bot gives a third party access to your channel or group.",
+  "telegram_open_in_telegram": "Open in Telegram",
+  "telegram_bot_added": "I added the bot, continue",
+  "telegram_still_waiting": "Still waiting? Check that the bot is an admin of the chat where you posted the command.",
   "copy": "Copy",
   "settings": "Settings",
   "integrations": "Integrations",
@@ -1116,7 +1126,6 @@
   "connect_link_expired": "This link is no longer valid",
   "connect_link_expired_description": "Connection links work for one hour. Ask whoever sent it to you for a new one.",
   "label_made_with_ai": "Made with AI",
-  "facebook_made_with_ai": "Made with AI (only for text and photo posts)",
   "youtube_made_with_ai": "Made with AI (realistic altered or synthetic content)",
   "back_to_postiz": "Back to Postiz",
   "not_selectable_page_not_granted_to_postiz": "Not selectable: page not granted to Postiz",
@@ -1313,5 +1322,6 @@
   "stop": "Stop",
   "tiktok_music_library_only": "Only trending tracks from TikTok's commercial music library can be attached here. Other TikTok sounds are not available.",
   "tiktok_music_preview_unavailable": "Preview unavailable",
-  "instagram_audio_preview_unavailable": "Preview unavailable"
+  "instagram_audio_preview_unavailable": "Preview unavailable",
+  "billing_cancel_unpaid_confirmation": "Your last payment did not go through, so cancelling takes effect immediately: you will lose access to Postiz as soon as you confirm, are you sure?"
 }

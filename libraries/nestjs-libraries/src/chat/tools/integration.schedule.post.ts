@@ -8,6 +8,9 @@ import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
 import { AllProvidersSettings } from '@gitroom/nestjs-libraries/dtos/posts/providers-settings/all.providers.settings';
 import { Integration } from '@prisma/client';
 import { checkAuth } from '@gitroom/nestjs-libraries/chat/auth.context';
+import { POSTS_WIDGET_URI } from '@gitroom/nestjs-libraries/chat/ui/posts.widget';
+import dayjs from 'dayjs';
+import utc from 'dayjs/plugin/utc';
 import {
   ValidUrlExtension,
   ValidUrlPath,
@@ -58,6 +61,8 @@ export const toMedia = (
         thumbnailTimestamp: a.thumbnailTimestamp,
       };
 
+dayjs.extend(utc);
+
 @Injectable()
 export class IntegrationSchedulePostTool implements AgentToolInterface {
   constructor(
@@ -76,6 +81,12 @@ export class IntegrationSchedulePostTool implements AgentToolInterface {
           destructiveHint: true,
           idempotentHint: false,
           openWorldHint: true,
+        },
+        // apps that support MCP Apps show the created posts in a widget
+        _meta: {
+          ui: {
+            resourceUri: POSTS_WIDGET_URI,
+          },
         },
       },
       description: `
@@ -166,6 +177,22 @@ If validation fails, the result contains output.errors describing what to fix; t
                 .describe(
                   'Public preview page of the created post, share it with the user'
                 ),
+              integrationName: z.string().optional(),
+              platform: z.string().optional(),
+              integrationPicture: z
+                .string()
+                .nullable()
+                .optional()
+                .describe("The channel's profile picture URL, null when it has none"),
+              // what was created, for the posts widget: hosts don't all send
+              // the tool input to the widget
+              publishDate: z.string().optional().describe('UTC time'),
+              type: z.enum(['draft', 'schedule', 'now']).optional(),
+              content: z.string().optional().describe('The content of the post'),
+              attachments: z
+                .array(attachment)
+                .optional()
+                .describe('The media of the post'),
             })
           )
           .or(z.object({ errors: z.string() })),
@@ -288,6 +315,14 @@ If validation fails, the result contains output.errors describing what to fix; t
             ...output.map((p) => ({
               ...p,
               previewUrl: `${process.env.FRONTEND_URL}/p/${p.postId}?share=true`,
+              // the channel, as postsListTool names it
+              integrationName: integration.name,
+              platform: integration.providerIdentifier,
+              integrationPicture: integration.picture || null,
+              publishDate: dayjs.utc(post.date).format('YYYY-MM-DDTHH:mm:ss'),
+              type: post.type,
+              content: post.postsAndComments[0]?.content || '',
+              attachments: post.postsAndComments[0]?.attachments || [],
             }))
           );
         }

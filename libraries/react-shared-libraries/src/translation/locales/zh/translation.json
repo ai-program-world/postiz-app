@@ -198,6 +198,16 @@
   "to_your_telegram_group_channel_and_click_here": "到您的Telegram群组/频道并点击这里：",
   "connect_telegram": "连接Telegram",
   "please_add_the_following_command_in_your_chat": "请在您的聊天中添加以下命令：",
+  "telegram_channel_tab": "频道",
+  "telegram_group_tab": "群组",
+  "telegram_option_qr": "用手机扫描二维码",
+  "telegram_option_link": "在已安装 Telegram 的设备上打开链接",
+  "telegram_option_search_channel": "在 Telegram 中搜索该机器人，并将其添加为你的频道管理员",
+  "telegram_option_search_group": "在 Telegram 中搜索该机器人，并将其添加为你的群组管理员",
+  "telegram_search_risk": "请确认你添加的机器人的用户名与此处显示的用户名完全一致。\n添加任何其他机器人都会让第三方获得访问你的频道或群组的权限。",
+  "telegram_open_in_telegram": "在 Telegram 中打开",
+  "telegram_bot_added": "我已添加机器人，继续",
+  "telegram_still_waiting": "还在等待？请确认该机器人是你发送命令的聊天的管理员。",
   "copy": "复制",
   "settings": "设置",
   "integrations": "集成",
@@ -944,7 +954,6 @@
   "connect_link_expired": "此链接已失效",
   "connect_link_expired_description": "连接链接的有效期为一小时。请向发送链接的人索取新的链接。",
   "label_made_with_ai": "由AI制作",
-  "facebook_made_with_ai": "由AI制作（仅适用于文字和图片帖子）",
   "youtube_made_with_ai": "由AI制作（逼真的修改或合成内容）",
   "back_to_postiz": "返回 Postiz",
   "not_selectable_page_not_granted_to_postiz": "无法选择：尚未授权 Postiz 访问此公共主页",
@@ -1140,5 +1149,6 @@
   "stop": "停止",
   "tiktok_music_library_only": "此处仅可添加 TikTok 商用音乐库中的热门曲目，无法使用 TikTok 上的其他音频。",
   "tiktok_music_preview_unavailable": "无法试听",
-  "instagram_audio_preview_unavailable": "无法试听"
+  "instagram_audio_preview_unavailable": "无法试听",
+  "billing_cancel_unpaid_confirmation": "您的上一笔付款未成功，因此取消订阅将立即生效。确认后，您将立即无法访问 Postiz。您确定要取消订阅吗？"
 }

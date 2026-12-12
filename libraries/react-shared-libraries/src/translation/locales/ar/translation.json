@@ -198,6 +198,16 @@
   "to_your_telegram_group_channel_and_click_here": "إلى مجموعة / قناة التليجرام الخاصة بك ثم اضغط هنا:",
   "connect_telegram": "ربط التليجرام",
   "please_add_the_following_command_in_your_chat": "يرجى إضافة الأمر التالي في الدردشة الخاصة بك:",
+  "telegram_channel_tab": "قناة",
+  "telegram_group_tab": "مجموعة",
+  "telegram_option_qr": "امسح رمز الاستجابة السريعة (QR) باستخدام هاتفك",
+  "telegram_option_link": "افتح الرابط على جهاز مثبّت عليه تيليجرام",
+  "telegram_option_search_channel": "ابحث عن البوت في تيليجرام وأضفه مشرفًا في قناتك",
+  "telegram_option_search_group": "ابحث عن البوت في تيليجرام وأضفه مشرفًا في مجموعتك",
+  "telegram_search_risk": "تأكّد من أن اسم مستخدم البوت الذي تضيفه يطابق تمامًا الاسم المعروض هنا.\nإضافة أي بوت آخر تمنح طرفًا ثالثًا إمكانية الوصول إلى قناتك أو مجموعتك.",
+  "telegram_open_in_telegram": "فتح في تيليجرام",
+  "telegram_bot_added": "أضفت البوت، متابعة",
+  "telegram_still_waiting": "هل ما زلت تنتظر؟ تأكّد من أن البوت مشرف في المحادثة التي أرسلت فيها الأمر.",
   "copy": "نسخ",
   "settings": "الإعدادات",
   "integrations": "التكاملات",
@@ -944,7 +954,6 @@
   "connect_link_expired": "هذا الرابط لم يعد صالحًا",
   "connect_link_expired_description": "روابط الاتصال صالحة لمدة ساعة واحدة. اطلب رابطًا جديدًا ممن أرسله إليك.",
   "label_made_with_ai": "تم الإنشاء بالذكاء الاصطناعي",
-  "facebook_made_with_ai": "تم الإنشاء بالذكاء الاصطناعي (لمنشورات النص والصور فقط)",
   "youtube_made_with_ai": "تم الإنشاء بالذكاء الاصطناعي (محتوى واقعي معدَّل أو اصطناعي)",
   "back_to_postiz": "العودة إلى Postiz",
   "not_selectable_page_not_granted_to_postiz": "لا يمكن تحديد الصفحة: لم يُمنح Postiz إذن الوصول إليها",
@@ -1140,5 +1149,6 @@
   "stop": "إيقاف",
   "tiktok_music_library_only": "لا يمكن إرفاق سوى المقاطع الموسيقية الرائجة من مكتبة الموسيقى التجارية على تيك توك هنا. الأصوات الأخرى على تيك توك غير متاحة.",
   "tiktok_music_preview_unavailable": "المعاينة غير متاحة",
-  "instagram_audio_preview_unavailable": "المعاينة غير متاحة"
+  "instagram_audio_preview_unavailable": "المعاينة غير متاحة",
+  "billing_cancel_unpaid_confirmation": "لم تنجح عملية الدفع الأخيرة، لذا سيسري الإلغاء فورًا. ستفقد إمكانية الوصول إلى Postiz بمجرد تأكيد الإلغاء. هل أنت متأكد؟"
 }

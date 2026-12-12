@@ -198,6 +198,16 @@
   "to_your_telegram_group_channel_and_click_here": "あなたのTelegramグループ／チャンネルに追加し、ここをクリックしてください：",
   "connect_telegram": "Telegramを接続",
   "please_add_the_following_command_in_your_chat": "チャットに次のコマンドを追加してください：",
+  "telegram_channel_tab": "チャンネル",
+  "telegram_group_tab": "グループ",
+  "telegram_option_qr": "スマートフォンでQRコードを読み取ってください",
+  "telegram_option_link": "Telegramがインストールされている端末でリンクを開いてください",
+  "telegram_option_search_channel": "Telegramでボットを検索し、チャンネルの管理者として追加してください",
+  "telegram_option_search_group": "Telegramでボットを検索し、グループの管理者として追加してください",
+  "telegram_search_risk": "追加するボットのユーザー名が、ここに表示されているユーザー名と完全に一致していることを確認してください。\n別のボットを追加すると、第三者がチャンネルやグループにアクセスできるようになります。",
+  "telegram_open_in_telegram": "Telegramで開く",
+  "telegram_bot_added": "ボットを追加したので続行する",
+  "telegram_still_waiting": "まだ応答がありませんか？ コマンドを投稿したチャットで、ボットが管理者に設定されていることを確認してください。",
   "copy": "コピー",
   "settings": "設定",
   "integrations": "連携",
@@ -944,7 +954,6 @@
   "connect_link_expired": "このリンクは無効になりました",
   "connect_link_expired_description": "接続リンクの有効期限は1時間です。送信者に新しいリンクを依頼してください。",
   "label_made_with_ai": "AIで作成",
-  "facebook_made_with_ai": "AIで作成（テキストと写真の投稿のみ）",
   "youtube_made_with_ai": "AIで作成（リアルな改変または合成コンテンツ）",
   "back_to_postiz": "Postizに戻る",
   "not_selectable_page_not_granted_to_postiz": "選択できません：Postizにこのページへのアクセスが許可されていません",
@@ -1140,5 +1149,6 @@
   "stop": "停止",
   "tiktok_music_library_only": "ここで追加できるのは、TikTokの商用楽曲ライブラリでトレンドになっている楽曲のみです。その他のTikTokの音源は利用できません。",
   "tiktok_music_preview_unavailable": "プレビューできません",
-  "instagram_audio_preview_unavailable": "プレビューできません"
+  "instagram_audio_preview_unavailable": "プレビューできません",
+  "billing_cancel_unpaid_confirmation": "前回のお支払いが完了しなかったため、解約は即時に適用されます。解約を確定すると、すぐにPostizをご利用いただけなくなります。本当に解約しますか？"
 }

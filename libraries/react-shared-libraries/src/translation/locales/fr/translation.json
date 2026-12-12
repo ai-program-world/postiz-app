@@ -198,6 +198,16 @@
   "to_your_telegram_group_channel_and_click_here": "à votre groupe / canal Telegram et cliquez ici :",
   "connect_telegram": "Connecter Telegram",
   "please_add_the_following_command_in_your_chat": "Veuillez ajouter la commande suivante dans votre chat :",
+  "telegram_channel_tab": "Canal",
+  "telegram_group_tab": "Groupe",
+  "telegram_option_qr": "Scannez le code QR avec votre téléphone",
+  "telegram_option_link": "Ouvrez le lien sur un appareil où Telegram est installé",
+  "telegram_option_search_channel": "Recherchez le bot dans Telegram et ajoutez-le comme administrateur de votre canal",
+  "telegram_option_search_group": "Recherchez le bot dans Telegram et ajoutez-le comme administrateur de votre groupe",
+  "telegram_search_risk": "Vérifiez que le bot que vous ajoutez porte exactement le nom d’utilisateur affiché ici.\nSi vous ajoutez un autre bot, vous donnez à un tiers accès à votre canal ou à votre groupe.",
+  "telegram_open_in_telegram": "Ouvrir dans Telegram",
+  "telegram_bot_added": "J’ai ajouté le bot, continuer",
+  "telegram_still_waiting": "Toujours en attente ? Vérifiez que le bot est administrateur de la discussion dans laquelle vous avez envoyé la commande.",
   "copy": "Copier",
   "settings": "Paramètres",
   "integrations": "Intégrations",
@@ -944,7 +954,6 @@
   "connect_link_expired": "Ce lien n'est plus valide",
   "connect_link_expired_description": "Les liens de connexion sont valables une heure. Demandez-en un nouveau à la personne qui vous l'a envoyé.",
   "label_made_with_ai": "Réalisé avec l'IA",
-  "facebook_made_with_ai": "Réalisé avec l'IA (uniquement pour les publications texte et photo)",
   "youtube_made_with_ai": "Réalisé avec l'IA (contenu modifié ou synthétique réaliste)",
   "back_to_postiz": "Retour à Postiz",
   "not_selectable_page_not_granted_to_postiz": "Impossible de sélectionner cette Page : Postiz n’y a pas accès",
@@ -1140,5 +1149,6 @@
   "stop": "Arrêter",
   "tiktok_music_library_only": "Seuls les titres tendance de la bibliothèque musicale commerciale de TikTok peuvent être ajoutés ici. Les autres sons de TikTok ne sont pas disponibles.",
   "tiktok_music_preview_unavailable": "Aperçu indisponible",
-  "instagram_audio_preview_unavailable": "Aperçu indisponible"
+  "instagram_audio_preview_unavailable": "Aperçu indisponible",
+  "billing_cancel_unpaid_confirmation": "Votre dernier paiement a échoué. La résiliation prendra donc effet immédiatement : vous perdrez l’accès à Postiz dès que vous la confirmerez. Souhaitez-vous vraiment résilier votre abonnement ?"
 }

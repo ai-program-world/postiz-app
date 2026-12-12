@@ -198,6 +198,16 @@
   "to_your_telegram_group_channel_and_click_here": "vào nhóm/kênh Telegram của bạn và nhấn vào đây:",
   "connect_telegram": "Kết nối Telegram",
   "please_add_the_following_command_in_your_chat": "Vui lòng thêm lệnh sau vào cuộc trò chuyện của bạn:",
+  "telegram_channel_tab": "Kênh",
+  "telegram_group_tab": "Nhóm",
+  "telegram_option_qr": "Dùng điện thoại để quét mã QR",
+  "telegram_option_link": "Mở liên kết trên thiết bị đã cài đặt Telegram",
+  "telegram_option_search_channel": "Tìm bot trên Telegram và thêm bot làm quản trị viên của kênh",
+  "telegram_option_search_group": "Tìm bot trên Telegram và thêm bot làm quản trị viên của nhóm",
+  "telegram_search_risk": "Hãy đảm bảo tên người dùng của bot bạn thêm khớp chính xác với tên hiển thị ở đây.\nNếu thêm bất kỳ bot nào khác, bạn sẽ cấp cho bên thứ ba quyền truy cập vào kênh hoặc nhóm của mình.",
+  "telegram_open_in_telegram": "Mở trong Telegram",
+  "telegram_bot_added": "Tôi đã thêm bot, tiếp tục",
+  "telegram_still_waiting": "Vẫn đang chờ? Hãy kiểm tra xem bot có phải là quản trị viên của cuộc trò chuyện mà bạn đã gửi lệnh hay không.",
   "copy": "Sao chép",
   "settings": "Cài đặt",
   "integrations": "Tích hợp",
@@ -944,7 +954,6 @@
   "connect_link_expired": "Liên kết này không còn hiệu lực",
   "connect_link_expired_description": "Liên kết kết nối có hiệu lực trong một giờ. Hãy yêu cầu người gửi cấp liên kết mới.",
   "label_made_with_ai": "Được tạo bằng AI",
-  "facebook_made_with_ai": "Được tạo bằng AI (chỉ dành cho bài đăng văn bản và ảnh)",
   "youtube_made_with_ai": "Được tạo bằng AI (nội dung chỉnh sửa hoặc tổng hợp trông như thật)",
   "back_to_postiz": "Quay lại Postiz",
   "not_selectable_page_not_granted_to_postiz": "Không thể chọn: Postiz chưa được cấp quyền truy cập Trang này",
@@ -1140,5 +1149,6 @@
   "stop": "Dừng",
   "tiktok_music_library_only": "Bạn chỉ có thể đính kèm các bản nhạc đang thịnh hành trong thư viện nhạc thương mại của TikTok tại đây. Các âm thanh khác trên TikTok không khả dụng.",
   "tiktok_music_preview_unavailable": "Không thể nghe thử",
-  "instagram_audio_preview_unavailable": "Không thể nghe thử"
+  "instagram_audio_preview_unavailable": "Không thể nghe thử",
+  "billing_cancel_unpaid_confirmation": "Khoản thanh toán gần nhất của bạn không thành công, nên việc hủy sẽ có hiệu lực ngay lập tức: bạn sẽ mất quyền truy cập vào Postiz ngay khi xác nhận. Bạn có chắc chắn muốn hủy không?"
 }

@@ -123,6 +123,7 @@ model User {
   sendFailureEmails     Boolean              @default(true)
   sendStreakEmails      Boolean              @default(true)
   skipMediaRescale      Boolean              @default(false)
+  sendInfoEmails        Boolean              @default(true)
   reviewAskCount        Int                  @default(0)
   reviewAskedAt         DateTime?
   reviewClickedAt       DateTime?

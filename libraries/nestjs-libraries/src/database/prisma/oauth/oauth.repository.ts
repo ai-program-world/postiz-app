@@ -215,7 +215,18 @@ export class OAuthRepository {
           select: {
             paymentId: true,
           }
-        }
+        },
+        user: {
+          select: {
+            isSuperAdmin: true,
+            organizations: {
+              select: {
+                organizationId: true,
+                role: true,
+              },
+            },
+          },
+        },
       },
       data: {
         accessToken: encryptedToken,
@@ -233,6 +244,12 @@ export class OAuthRepository {
       where: {
         accessToken: encryptedToken,
         revokedAt: null,
+        organization: {
+          deletedAt: null,
+        },
+        user: {
+          deletedAt: null,
+        },
       },
       include: {
         oauthApp: {
@@ -258,6 +275,15 @@ export class OAuthRepository {
             id: true,
             email: true,
             activated: true,
+            organizations: {
+              where: {
+                disabled: false,
+              },
+              select: {
+                organizationId: true,
+                role: true,
+              },
+            },
           },
         },
       },

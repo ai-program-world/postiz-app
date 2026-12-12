@@ -198,6 +198,16 @@
   "to_your_telegram_group_channel_and_click_here": "в вашу группу/канал Telegram и нажмите здесь:",
   "connect_telegram": "Подключить Telegram",
   "please_add_the_following_command_in_your_chat": "Пожалуйста, добавьте следующую команду в ваш чат:",
+  "telegram_channel_tab": "Канал",
+  "telegram_group_tab": "Группа",
+  "telegram_option_qr": "Отсканируйте QR-код телефоном",
+  "telegram_option_link": "Откройте ссылку на устройстве, на котором установлен Telegram",
+  "telegram_option_search_channel": "Найдите бота в Telegram и добавьте его в администраторы своего канала",
+  "telegram_option_search_group": "Найдите бота в Telegram и добавьте его в администраторы своей группы",
+  "telegram_search_risk": "Убедитесь, что имя пользователя бота, которого вы добавляете, в точности совпадает с указанным здесь.\nДобавив любого другого бота, вы предоставите третьей стороне доступ к своему каналу или группе.",
+  "telegram_open_in_telegram": "Открыть в Telegram",
+  "telegram_bot_added": "Я добавил бота, продолжить",
+  "telegram_still_waiting": "Всё ещё ждёте? Проверьте, что бот является администратором чата, в который вы отправили команду.",
   "copy": "Копировать",
   "settings": "Настройки",
   "integrations": "Интеграции",
@@ -944,7 +954,6 @@
   "connect_link_expired": "Эта ссылка больше не действительна",
   "connect_link_expired_description": "Ссылки для подключения действуют один час. Попросите новую у того, кто вам её отправил.",
   "label_made_with_ai": "Создано с помощью ИИ",
-  "facebook_made_with_ai": "Создано с помощью ИИ (только для текстовых постов и постов с фото)",
   "youtube_made_with_ai": "Создано с помощью ИИ (реалистичный изменённый или синтетический контент)",
   "back_to_postiz": "Вернуться в Postiz",
   "not_selectable_page_not_granted_to_postiz": "Страницу нельзя выбрать: у Postiz нет к ней доступа",
@@ -1140,5 +1149,6 @@
   "stop": "Остановить",
   "tiktok_music_library_only": "Здесь можно прикреплять только популярные треки из коммерческой музыкальной библиотеки TikTok. Другие звуки TikTok недоступны.",
   "tiktok_music_preview_unavailable": "Предпрослушивание недоступно",
-  "instagram_audio_preview_unavailable": "Предпрослушивание недоступно"
+  "instagram_audio_preview_unavailable": "Предпрослушивание недоступно",
+  "billing_cancel_unpaid_confirmation": "Ваш последний платёж не прошёл, поэтому отмена подписки вступит в силу немедленно: вы потеряете доступ к Postiz, как только подтвердите отмену. Вы уверены, что хотите отменить подписку?"
 }

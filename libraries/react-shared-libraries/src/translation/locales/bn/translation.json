@@ -198,6 +198,16 @@
   "to_your_telegram_group_channel_and_click_here": "আপনার টেলিগ্রাম গ্রুপ / চ্যানেলে এবং এখানে ক্লিক করুন:",
   "connect_telegram": "টেলিগ্রাম সংযুক্ত করুন",
   "please_add_the_following_command_in_your_chat": "অনুগ্রহ করে আপনার চ্যাটে নিম্নলিখিত কমান্ড যোগ করুন:",
+  "telegram_channel_tab": "চ্যানেল",
+  "telegram_group_tab": "গ্রুপ",
+  "telegram_option_qr": "আপনার ফোন দিয়ে QR কোডটি স্ক্যান করুন",
+  "telegram_option_link": "Telegram ইনস্টল করা আছে এমন কোনো ডিভাইসে লিংকটি খুলুন",
+  "telegram_option_search_channel": "Telegram-এ বটটি খুঁজে আপনার চ্যানেলের অ্যাডমিন হিসেবে যোগ করুন",
+  "telegram_option_search_group": "Telegram-এ বটটি খুঁজে আপনার গ্রুপের অ্যাডমিন হিসেবে যোগ করুন",
+  "telegram_search_risk": "নিশ্চিত করুন যে আপনি যে বটটি যোগ করছেন, তার ইউজারনেম এখানে দেখানো ইউজারনেমের সঙ্গে হুবহু মেলে।\nঅন্য কোনো বট যোগ করলে তৃতীয় পক্ষ আপনার চ্যানেল বা গ্রুপে অ্যাক্সেস পাবে।",
+  "telegram_open_in_telegram": "Telegram-এ খুলুন",
+  "telegram_bot_added": "বটটি যোগ করেছি, এগিয়ে যান",
+  "telegram_still_waiting": "এখনও অপেক্ষা করছেন? যে চ্যাটে আপনি কমান্ডটি পাঠিয়েছেন, বটটি সেই চ্যাটের অ্যাডমিন কি না দেখে নিন।",
   "copy": "কপি করুন",
   "settings": "সেটিংস",
   "integrations": "ইন্টিগ্রেশনসমূহ",
@@ -944,7 +954,6 @@
   "connect_link_expired": "এই লিঙ্কটি আর বৈধ নয়",
   "connect_link_expired_description": "সংযোগের লিঙ্ক এক ঘণ্টা কার্যকর থাকে। যিনি পাঠিয়েছেন তাঁর কাছে একটি নতুন লিঙ্ক চান।",
   "label_made_with_ai": "এআই দিয়ে তৈরি",
-  "facebook_made_with_ai": "এআই দিয়ে তৈরি (শুধুমাত্র টেক্সট ও ছবির পোস্টের জন্য)",
   "youtube_made_with_ai": "এআই দিয়ে তৈরি (বাস্তবসম্মত পরিবর্তিত বা কৃত্রিম কনটেন্ট)",
   "back_to_postiz": "Postiz-এ ফিরে যান",
   "not_selectable_page_not_granted_to_postiz": "নির্বাচন করা যাবে না: পেজটিতে Postiz-কে অ্যাক্সেসের অনুমতি দেওয়া হয়নি",
@@ -1140,5 +1149,6 @@
   "stop": "বন্ধ করুন",
   "tiktok_music_library_only": "এখানে শুধু TikTok-এর বাণিজ্যিক সংগীত লাইব্রেরির ট্রেন্ডিং ট্র্যাকগুলো যোগ করা যাবে। TikTok-এর অন্যান্য সাউন্ড এখানে পাওয়া যায় না।",
   "tiktok_music_preview_unavailable": "প্রিভিউ উপলভ্য নয়",
-  "instagram_audio_preview_unavailable": "প্রিভিউ উপলভ্য নয়"
+  "instagram_audio_preview_unavailable": "প্রিভিউ উপলভ্য নয়",
+  "billing_cancel_unpaid_confirmation": "আপনার সর্বশেষ পেমেন্ট সফল হয়নি, তাই বাতিলের সিদ্ধান্ত অবিলম্বে কার্যকর হবে। আপনি নিশ্চিত করা মাত্রই Postiz-এ আপনার প্রবেশাধিকার হারাবেন। আপনি কি নিশ্চিত?"
 }
