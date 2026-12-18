@@ -95,6 +95,14 @@ export class PostsService {
     return this._postRepository.updatePost(id, postId, releaseURL);
   }
 
+  // true when no other post of the channel has a note yet: checked before
+  // saving, so two posts noted at once both count as first rather than none
+  async setNote(id: string, note: string) {
+    const first = !(await this._postRepository.channelHasOtherNote(id));
+    await this._postRepository.setNote(id, note);
+    return first;
+  }
+
   updateResolvedRelease(
     id: string,
     orgId: string,
@@ -1154,7 +1162,7 @@ export class PostsService {
     try {
       await this._temporalService.client
         .getRawClient()
-        ?.workflow.start('postWorkflowV112', {
+        ?.workflow.start('postWorkflowV113', {
           workflowId: `post_${postId}`,
           taskQueue: 'main',
           workflowIdConflictPolicy: 'TERMINATE_EXISTING',

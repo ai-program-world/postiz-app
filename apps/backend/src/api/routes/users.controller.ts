@@ -28,8 +28,10 @@ import { EmailNotificationsDto } from '@gitroom/nestjs-libraries/dtos/users/emai
 import { TimezoneDto } from '@gitroom/nestjs-libraries/dtos/users/timezone.dto';
 import { MediaSettingsDto } from '@gitroom/nestjs-libraries/dtos/users/media-settings.dto';
 import { ReviewAskDto } from '@gitroom/nestjs-libraries/dtos/users/review-ask.dto';
+import { DeletionLinkDto } from '@gitroom/nestjs-libraries/dtos/users/deletion-link.dto';
 import { HttpForbiddenException } from '@gitroom/nestjs-libraries/services/exception.filter';
 import { RealIP } from 'nestjs-real-ip';
+import { isEmail } from 'class-validator';
 import { UserAgent } from '@gitroom/nestjs-libraries/user/user.agent';
 import { TrackEnum } from '@gitroom/nestjs-libraries/user/track.enum';
 import { TrackService } from '@gitroom/nestjs-libraries/track/track.service';
@@ -101,6 +103,7 @@ export class UsersController {
     return {
       ...user,
       orgId: organization.id,
+      orgName: organization.name,
       totalChannels: !process.env.STRIPE_PUBLISHABLE_KEY
         ? 10000
         : // @ts-ignore
@@ -377,11 +380,75 @@ export class UsersController {
       );
     }
 
+    await this.cancelBillingAndDeleteAccount(user.id);
+
+    return this.logout(response);
+  }
+
+  @Post('/impersonate/send-deletion-link')
+  async sendDeletionLink(
+    @GetUserFromRequest() user: User,
+    @Body('id') id: string,
+    @Req() req: Request
+  ) {
+    const impersonate = req.cookies.impersonate || req.headers.impersonate;
+    const adminId = this.getRequestUserId(req);
+    if (
+      !user.isSuperAdmin ||
+      !impersonate ||
+      !adminId ||
+      adminId === user.id ||
+      id !== user.id
+    ) {
+      throw new HttpException('Unauthorized', 400);
+    }
+
+    if (!isEmail(user.email)) {
+      throw new HttpException('This user has no email address', 400);
+    }
+
+    await this._authService.sendDeletionLink(user);
+  }
+
+  @Post('/delete-account-link/check')
+  checkDeletionLink(
+    @GetUserFromRequest() user: User,
+    @Body() body: DeletionLinkDto
+  ) {
+    return this._authService.verifyDeletionLink(body.token, user.id);
+  }
+
+  @Post('/delete-account-link')
+  async deleteAccountFromLink(
+    @GetUserFromRequest() user: User,
+    @Body() body: DeletionLinkDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) response: Response
+  ) {
+    const impersonate = req.cookies.impersonate || req.headers.impersonate;
+    if (impersonate) {
+      throw new HttpException(
+        'Account cannot be deleted while impersonating',
+        400
+      );
+    }
+
+    if (!this._authService.verifyDeletionLink(body.token, user.id).valid) {
+      throw new HttpException(
+        'This deletion link has expired. You can delete your account yourself from Settings in the app, or contact support for a new deletion link.',
+        400
+      );
+    }
+
+    await this.cancelBillingAndDeleteAccount(user.id);
+
+    return this.logout(response);
+  }
+
+  private async cancelBillingAndDeleteAccount(userId: string) {
     // Cancel billing before scrubbing the account — once the account is
     // deleted there is no way to retry a failed cancellation
-    const ownedOrgs = await this._userService.getOrgsToDeleteForAccount(
-      user.id
-    );
+    const ownedOrgs = await this._userService.getOrgsToDeleteForAccount(userId);
 
     for (const org of ownedOrgs) {
       try {
@@ -395,9 +462,7 @@ export class UsersController {
       }
     }
 
-    await this._userService.deleteAccount(user.id);
-
-    return this.logout(response);
+    await this._userService.deleteAccount(userId);
   }
 
   @Post('/logout')

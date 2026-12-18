@@ -34,6 +34,10 @@ export class UsersService {
     return this._usersRepository.getUserById(id);
   }
 
+  isAccountDeleted(id: string) {
+    return this._usersRepository.isAccountDeleted(id);
+  }
+
   getUserWithActiveSubscriptionByEmail(email: string, excludeUserId: string) {
     return this._usersRepository.getUserWithActiveSubscriptionByEmail(
       email,

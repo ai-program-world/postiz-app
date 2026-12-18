@@ -258,6 +258,7 @@ export class PostsRepository {
       releaseId: true,
       state: true,
       error: true,
+      note: true,
       intervalInDays: true,
       group: true,
       creationMethod: true,
@@ -741,6 +742,51 @@ export class PostsRepository {
     });
   }
 
+  async channelHasOtherNote(id: string) {
+    const post = await this._post.model.post.findUnique({
+      where: {
+        id,
+      },
+      select: {
+        integrationId: true,
+      },
+    });
+
+    if (!post?.integrationId) {
+      return false;
+    }
+
+    return !!(await this._post.model.post.findFirst({
+      where: {
+        integrationId: post.integrationId,
+        id: {
+          not: id,
+        },
+        note: {
+          not: null,
+        },
+        deletedAt: null,
+      },
+      select: {
+        id: true,
+      },
+    }));
+  }
+
+  setNote(id: string, note: string) {
+    return this._post.model.post.update({
+      where: {
+        id,
+      },
+      data: {
+        note,
+      },
+      select: {
+        id: true,
+      },
+    });
+  }
+
   updateReleaseId(
     id: string,
     orgId: string,
@@ -845,6 +891,7 @@ export class PostsRepository {
               state: isDraft ? 'DRAFT' : 'QUEUE',
               releaseId: null,
               releaseURL: null,
+              note: null,
             }
           : {}),
       },
@@ -1454,6 +1501,7 @@ export class PostsRepository {
       publishDate: true,
       releaseURL: true,
       state: true,
+      note: true,
       integration: {
         select: {
           id: true,

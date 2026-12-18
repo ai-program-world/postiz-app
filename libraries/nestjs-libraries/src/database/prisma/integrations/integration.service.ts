@@ -221,7 +221,8 @@ export class IntegrationService {
 
   // The permissions a channel has: the ones it was connected with, or for
   // channels connected before they were saved, the required ones (a connect
-  // without them fails)
+  // without them fails) except those a reconnect feature needs: these were
+  // added after it was connected
   getGrantedScopes(integration: Pick<Integration, 'scopes' | 'providerIdentifier'>) {
     try {
       const scopes = JSON.parse(integration.scopes || 'null');
@@ -232,11 +233,63 @@ export class IntegrationService {
       /** saved before **/
     }
 
+    const provider = this._integrationManager.getSocialIntegration(
+      integration.providerIdentifier
+    );
+    return (provider?.scopes || []).filter(
+      (scope) =>
+        !(provider?.features || []).some(
+          (feature) =>
+            feature.pages?.length && feature.scopes.includes(scope)
+        )
+    );
+  }
+
+  // A channel that works but would gain features from a reconnect
+  reconnectSuggested(
+    integration: Pick<
+      Integration,
+      | 'scopes'
+      | 'providerIdentifier'
+      | 'disabled'
+      | 'refreshNeeded'
+      | 'inBetweenSteps'
+      | 'internalId'
+      | 'rootInternalId'
+    >
+  ) {
+    return (
+      !integration.disabled &&
+      !integration.refreshNeeded &&
+      !this.needsPageSelection(
+        integration,
+        this._integrationManager.getSocialIntegration(
+          integration.providerIdentifier
+        )
+      ) &&
+      !!this.missingFeatures(integration).length
+    );
+  }
+
+  // The features a reconnect would add to a channel
+  missingFeatures(integration: Pick<Integration, 'scopes' | 'providerIdentifier'>) {
+    const granted = this.getGrantedScopes(integration);
     return (
       this._integrationManager.getSocialIntegration(
         integration.providerIdentifier
-      )?.scopes || []
-    );
+      )?.features || []
+    )
+      .filter(
+        (feature) =>
+          feature.pages?.length &&
+          !feature.scopes.every((s) => granted.includes(s))
+      )
+      .map(({ key, title, description, pages }) => ({
+        key,
+        title,
+        description,
+        pages,
+      }));
   }
 
   updateIntegrationGroup(org: string, id: string, group: string) {
@@ -338,14 +391,19 @@ export class IntegrationService {
       oldInternalId
     );
 
+    if (!existing) {
+      throw new NotEnoughScopes(
+        'Please refresh the channel that needs to be refreshed'
+      );
+    }
+
     if (
-      !existing ||
       this._integrationManager.getMigrationTarget(
         existing.providerIdentifier
       ) !== newProvider
     ) {
       throw new NotEnoughScopes(
-        'Please refresh the channel that needs to be refreshed'
+        `Please connect the same account (@${existing.profile}) that needs to be refreshed`
       );
     }
 
@@ -851,7 +909,7 @@ export class IntegrationService {
   // The person agreed: from here it is the same flow as connecting from the
   // dashboard, the platform sends them back to /integrations/social/:provider.
   // The link stays valid until it expires, so they can come back and try again
-  async startConnectLink(token: string) {
+  async startConnectLink(token: string, browser: string) {
     const { org, integration, redirectUrl, allowMultiple } =
       await this.loadConnectLink(token);
     const provider = this._integrationManager.getSocialIntegration(integration);
@@ -861,6 +919,7 @@ export class IntegrationService {
 
       await ioRedis.set(`organization:${state}`, org, 'EX', 3600);
       await ioRedis.set(`login:${state}`, codeVerifier, 'EX', 3600);
+      await ioRedis.set(`browser:${state}`, browser, 'EX', 3600);
       await ioRedis.set(`provider:${state}`, provider.identifier, 'EX', 3600);
       if (redirectUrl) {
         await ioRedis.set(`redirect:${state}`, redirectUrl, 'EX', 3600);
