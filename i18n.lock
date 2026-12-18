@@ -597,6 +597,8 @@ checksums:
     billing_downgrade: 91f6c79623592b9dc186159b3b665b65
     billing_switch_to_yearly: 4c70dcc918ed45af62c8374117aa1a16
     billing_switch_to_monthly: dc4ca8b36aa6d3b6fef9a65c9ade75cf
+    billing_team_members_lose_access: e8e0bc10aea9b993063ba0808612ac3a
+    billing_yearly_to_monthly_credit: ab8f17f299faa01a2a387c1a6243782b
     billing_purchase: 8047e4f1fa2c312dde88dc0f7003eb4b
     billing_downgrade_on: 23e133b7c3a3098b7a27d3b304708e32
     billing_payment_method: 84bb851608b200dc843c7801218ca039
@@ -957,6 +959,10 @@ checksums:
     connect_link_secured_by: 9a5dc58668d380ad412347d6de2200be
     connect_link_expired: f536192f63445c31ddf1ac9ce2bf343c
     connect_link_expired_description: 5171dc0e2b33e37c1d570c8ec332d641
+    connect_confirm_title: 6a0184a5653d68c526d52992c3a3f4c6
+    connect_confirm_trust: a861fee38c64c05a0a52088a715ec3f5
+    connect_confirm_workspace: 67c6f59a22305c13f92a61adf0ae10fa
+    connect_confirm_continue: e446fde1fc68963a40e5d609b803ccf4
     label_made_with_ai: 2802faf2fece45bea413db4008f61bb1
     label_paid_partnership: 523f5c8a7c22bd7971f7d8cc46c0b44a
     youtube_made_with_ai: c855dc83c510abfb1f773a0ee7c4d15e
@@ -1156,3 +1162,29 @@ checksums:
     tiktok_music_preview_unavailable: 5a96edd920b6cde71032b178decdc71b
     instagram_audio_preview_unavailable: 5a96edd920b6cde71032b178decdc71b
     billing_cancel_unpaid_confirmation: afc5520e1d1336c4da720f773351f6a5
+    reconnect_suggested: 1fd10c8df1ac4eafaa633c86d22a306f
+    reconnect_suggested_title: e78f45f7aa3c65645b6788c1e2c3ff4c
+    reconnect_suggested_description: d4666f4265414eccb9763a87d4191124
+    reconnect_for_updates: 85d387a6729bd40c1c9233289228e65f
+    impersonating: 94c9381c5146e350ba4d4a172f42d27f
+    impersonated_user: b9195c3b427628c2400b8b84564e79cc
+    email: e7f34943a0c2fb849db1839ff6ef5cb5
+    organization: 3dc8489af7e74121f65ce6d9677bc94d
+    role: 53743bbb6ca938f5b893552e839d067f
+    plan: c6a08c771f97d86b02cf10d8f5f2d788
+    auth_method: 892a8e3fd87c44bf68197efe53f84555
+    send_deletion_link: 4dbe4917ba39bb8fc98575792e4a1af3
+    send_deletion_link_confirm: 2a27847e963ae04d8c9af15924acc517
+    yes_send_deletion_link: d326ece43a31475b0fc731741d46203c
+    could_not_send_deletion_link: 5a5d41d84f0048a4e2f8389b2a03790d
+    deletion_link_sent: d339f8822a8c9b182664451134491e36
+    no_email_for_deletion_link: 886d52610aa7684733c2106dedd4d16d
+    delete_account: f5f7b88ff3122fb0d3a330e2b99d7e3d
+    deletion_link_valid_until: 8c3752cbeffa2a24541a2ae3fe6a3013
+    deletion_link_expired: 6e0191885e647c66fc7f8c711858ca13
+    deletion_link_other_account: 8c579a2f0f6575ce5c6259aea8421a3e
+    account_deleted: 8c8d944e07388c5877effdb2c2803dcf
+    could_not_delete_account: e0cf62173369ac09e1515caa1a7cdaaf
+    go_to_dashboard: c4b348a14f73861a0d68dead81d0ebbe
+    account_already_deleted: 310ec07b576539abe6c810517059066e
+    reconnect_to_fix_note: c6ef4b71383db39adc8be042968a01a4

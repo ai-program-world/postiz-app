@@ -406,6 +406,17 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
       }));
     } catch (error) {
       console.error('Failed to fetch YouTube channels:', error);
+      const body = JSON.stringify((error as any)?.response?.data || {});
+      if (body.includes('youtubeSignupRequired')) {
+        throw new NotEnoughScopes(
+          'This Google account has no YouTube channel, please create one or connect the Google account that owns your channel'
+        );
+      }
+      if (body.includes('authenticatedUserAccountSuspended')) {
+        throw new NotEnoughScopes(
+          'YouTube reports the account of this channel as suspended, please check its status in YouTube Studio and try again once it is resolved'
+        );
+      }
       throw error;
     }
   }
@@ -1025,20 +1036,33 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
       const youtubeClient = youtube(client);
 
       try {
-        await this.runInConcurrent(async () =>
-          youtubeClient.thumbnails.set({
-            videoId,
-            media: {
-              body: (
-                await this.getSsrfSafeAxios()({
-                  url: pendingData.thumbnail,
-                  method: 'GET',
-                  responseType: 'stream',
-                })
-              ).data,
-            },
-          })
-        );
+        await this.runInConcurrent(async () => {
+          try {
+            return await youtubeClient.thumbnails.set({
+              videoId,
+              media: {
+                body: (
+                  await this.getSsrfSafeAxios()({
+                    url: pendingData.thumbnail,
+                    method: 'GET',
+                    responseType: 'stream',
+                  })
+                ).data,
+              },
+            });
+          } catch (err: any) {
+            const data = err?.response?.data;
+            console.error(
+              'YouTube thumbnail set failed:',
+              videoId,
+              err?.response?.status,
+              typeof data?.pipe === 'function'
+                ? err?.message
+                : JSON.stringify(data || err?.message || {})
+            );
+            throw err;
+          }
+        });
       } catch (err) {
         // the video is already live: a rejected thumbnail must not lose its id
         // and URL (a token problem is left to the refresh + retry path, the

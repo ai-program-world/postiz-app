@@ -18,6 +18,7 @@ import { ImportDebugPostModal } from '@gitroom/frontend/components/launches/impo
 import { useForm, FormProvider } from 'react-hook-form';
 import { classValidatorResolver } from '@hookform/resolvers/class-validator';
 import { AdminAddTeamMemberDto } from '@gitroom/nestjs-libraries/dtos/settings/admin.add.team.member.dto';
+import { isEmail } from 'class-validator';
 
 interface Charge {
   id: string;
@@ -582,6 +583,115 @@ const ManageBilling = () => {
       onClick={handleClick}
     >
       {t('manage_billing', 'Manage Billing')}
+    </div>
+  );
+};
+
+const ImpersonatedUser = () => {
+  const { openModal, closeAll } = useModals();
+  const user = useUser();
+  const t = useT();
+  const fetch = useFetch();
+  const toast = useToaster();
+
+  const sendDeletionLink = useCallback(async () => {
+    if (
+      !(await deleteDialog(
+        t(
+          'send_deletion_link_confirm',
+          'Confirming sends the user a deletion link to their email address. The link is valid for 30 minutes.'
+        ),
+        t('yes_send_deletion_link', 'Yes, send deletion link'),
+        t('are_you_sure', 'Are you sure?'),
+        t('no_go_back', 'No, go back')
+      ))
+    ) {
+      return;
+    }
+
+    const response = await fetch('/user/impersonate/send-deletion-link', {
+      method: 'POST',
+      body: JSON.stringify({ id: user?.id }),
+    });
+
+    if (response.status !== 200 && response.status !== 201) {
+      const { message } = await response.json().catch(() => ({
+        message: '',
+      }));
+      toast.show(
+        message ||
+          t('could_not_send_deletion_link', 'Could not send the deletion link'),
+        'warning'
+      );
+      return;
+    }
+
+    closeAll();
+    toast.show(
+      t('deletion_link_sent', 'Deletion link sent to {{email}}', {
+        email: user?.email,
+        interpolation: { escapeValue: false },
+      })
+    );
+  }, [user]);
+
+  const handleClick = useCallback(() => {
+    openModal({
+      title: t('impersonated_user', 'Impersonated User'),
+      children: () => (
+        <div className="flex flex-col gap-[8px]">
+          {[
+            [t('user_id', 'User ID'), user?.id],
+            [t('name', 'Name'), user?.name],
+            [t('email', 'Email'), user?.email],
+            [t('organization', 'Organization'), user?.orgName],
+            [t('role', 'Role'), user?.role],
+            [t('plan', 'Plan'), user?.tier?.current],
+            [
+              t('auth_method', 'Auth Method'),
+              user?.providerName === 'LOCAL' ? 'PASSWORD' : user?.providerName,
+            ],
+          ].map(([label, value]) => (
+            <div key={label} className="flex gap-[8px]">
+              <div className="w-[120px] shrink-0">{label}</div>
+              <div className="break-all">{value || '-'}</div>
+            </div>
+          ))}
+          <div className="flex justify-center mt-[8px]">
+            <div
+              {...(!isEmail(user?.email || '')
+                ? {
+                    'data-tooltip-id': 'tooltip',
+                    'data-tooltip-content': t(
+                      'no_email_for_deletion_link',
+                      'This user has no email address to send the deletion link to'
+                    ),
+                  }
+                : {})}
+            >
+              <Button
+                onClick={sendDeletionLink}
+                disabled={!isEmail(user?.email || '')}
+                className="!bg-red-700 rounded-[4px]"
+              >
+                {t('send_deletion_link', 'Send Deletion Link')}
+              </Button>
+            </div>
+          </div>
+        </div>
+      ),
+    });
+  }, [user, sendDeletionLink]);
+
+  return (
+    <div className="whitespace-nowrap">
+      {t('impersonating', 'Impersonating:')}{' '}
+      <span
+        className="underline cursor-pointer max-w-[250px] inline-block truncate align-bottom"
+        onClick={handleClick}
+      >
+        {user?.email || user?.id}
+      </span>
     </div>
   );
 };
@@ -1562,6 +1672,10 @@ export const Impersonate = () => {
         orgName: curr?.organization?.name,
         role: curr?.role,
         tier: curr?.organization?.subscription?.subscriptionTier || 'FREE',
+        providerName:
+          curr?.user?.providerName === 'LOCAL'
+            ? 'PASSWORD'
+            : curr?.user?.providerName,
       }),
       []
     );
@@ -1577,9 +1691,7 @@ export const Impersonate = () => {
           <div className="relative z-[1]">
             {user?.impersonate ? (
               <div className="text-center flex justify-center items-center gap-[10px] mobile:flex-wrap">
-                <div className="whitespace-nowrap">
-                  {t('currently_impersonating', 'Currently Impersonating')}
-                </div>
+                <ImpersonatedUser />
                 <div>
                   <div
                     className="px-[10px] rounded-[4px] bg-red-500 text-white cursor-pointer"
@@ -1630,7 +1742,7 @@ export const Impersonate = () => {
                   >
                     {t('user_1', 'user:')}
                     {user?.id?.split('-')?.at(-1)} - {user?.name} - {user?.email}{' '}
-                    - {user?.orgName} ({user?.role} / {user?.tier})
+                    - {user?.orgName} ({user?.role} / {user?.tier} / {user?.providerName})
                   </div>
                 ))}
               </div>

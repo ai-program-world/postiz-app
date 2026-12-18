@@ -15,6 +15,8 @@ import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 import { makeSecureId } from '@gitroom/nestjs-libraries/services/make.secure.id';
 import { TrackService } from '@gitroom/nestjs-libraries/track/track.service';
 import { TrackEnum } from '@gitroom/nestjs-libraries/user/track.enum';
+import { isDisposableEmailDomain } from 'disposable-email-domains-js';
+import { isFakeDomain } from 'fakefilter';
 
 @Injectable()
 export class AuthService {
@@ -26,6 +28,13 @@ export class AuthService {
     private _attributionService: AttributionService,
     private _trackService: TrackService
   ) {}
+
+  // both packages ship their list and match subdomains of a listed domain
+  private isDisposableEmail(email: string) {
+    const domain = email.split('@').pop();
+    return isDisposableEmailDomain(domain) || !!isFakeDomain(domain);
+  }
+
   async canRegister(provider: string) {
     if (
       process.env.DISABLE_REGISTRATION !== 'true' ||
@@ -51,6 +60,12 @@ export class AuthService {
       }
       if (body instanceof CreateOrgUserDto) {
         body.email = body.email.toLowerCase();
+        if (
+          process.env.DISALLOW_DISPOSABLE_EMAILS === 'true' &&
+          this.isDisposableEmail(body.email)
+        ) {
+          throw new Error('This email domain is not allowed');
+        }
       }
       const user = await this._userService.getUserByEmail(body.email);
       if (body instanceof CreateOrgUserDto) {
@@ -195,6 +210,13 @@ export class AuthService {
       return user;
     }
 
+    if (
+      process.env.DISALLOW_DISPOSABLE_EMAILS === 'true' &&
+      this.isDisposableEmail((providerUser.email || '').toLowerCase())
+    ) {
+      throw new Error('This email domain is not allowed');
+    }
+
     if (!(await this.canRegister(provider))) {
       throw new Error('Registration is disabled');
     }
@@ -323,6 +345,84 @@ export class AuthService {
     );
   }
 
+  async sendDeletionLink(user: User) {
+    const expires = dayjs().add(30, 'minutes');
+    const token = AuthChecker.signJWT(
+      {
+        id: user.id,
+        type: 'delete-account',
+        expires: expires.toISOString(),
+      },
+      { expiresIn: '30m' }
+    );
+
+    const format = (timeZone: string) =>
+      new Intl.DateTimeFormat('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+        timeZone,
+        timeZoneName: 'short',
+      }).format(expires.toDate());
+
+    let validUntil: string;
+    try {
+      validUntil = format(user.timezoneName || 'UTC');
+    } catch {
+      // an unknown stored time zone name
+      validUntil = format('UTC');
+    }
+
+    await this._emailService.sendEmailSync(
+      user.email,
+      'Confirm your account deletion',
+      `You have asked us to delete your account (${user.email}).<br />To confirm, log in to this account and open <a href="${process.env.FRONTEND_URL}/delete-account/${token}">this link</a>, then click Delete Account.<br />This deletion link is valid until ${validUntil}. If it has expired, you can delete your account yourself from Settings in the app, or contact support for a new deletion link.<br />If you did not ask for this, you can ignore this email.`
+    );
+  }
+
+  async isDeletionLinkAccountDeleted(token: string) {
+    let payload: { id?: string; type?: string };
+    try {
+      // still answered after the link expired
+      payload = AuthChecker.verifyJWT(token, {
+        ignoreExpiration: true,
+      }) as typeof payload;
+    } catch {
+      return false;
+    }
+
+    if (payload?.type !== 'delete-account' || typeof payload.id !== 'string') {
+      return false;
+    }
+
+    return this._userService.isAccountDeleted(payload.id);
+  }
+
+  verifyDeletionLink(token: string, userId: string) {
+    let payload: { id?: string; type?: string; expires?: string };
+    try {
+      payload = AuthChecker.verifyJWT(token) as typeof payload;
+    } catch {
+      return { valid: false, reason: 'expired' as const };
+    }
+
+    if (
+      payload?.type !== 'delete-account' ||
+      !payload.expires ||
+      dayjs(payload.expires).isBefore(dayjs())
+    ) {
+      return { valid: false, reason: 'expired' as const };
+    }
+
+    if (payload.id !== userId) {
+      return { valid: false, reason: 'other_account' as const };
+    }
+
+    return { valid: true, expires: payload.expires };
+  }
+
   async forgotReturn(body: ForgotReturnPasswordDto) {
     let user: { id: string; type: string; expires: string };
     try {
@@ -354,14 +454,23 @@ export class AuthService {
   }
 
   async activate(code: string, tracking: string) {
-    const user = AuthChecker.verifyJWT(code) as {
-      id: string;
-      activated: boolean;
-      email: string;
-    };
-    if (user.id && !user.activated) {
+    let user: { id: string; activated: boolean; email: string };
+    try {
+      user = AuthChecker.verifyJWT(code) as typeof user;
+    } catch {
+      // a missing, expired or forged code: "cannot activate", not a 500
+      return false;
+    }
+
+    if (
+      user &&
+      typeof user === 'object' &&
+      typeof user.id === 'string' &&
+      typeof user.email === 'string' &&
+      !user.activated
+    ) {
       const getUserAgain = await this._userService.getUserByEmail(user.email);
-      if (getUserAgain.activated) {
+      if (!getUserAgain || getUserAgain.activated) {
         return false;
       }
       await this._userService.activateUser(user.id);
@@ -409,11 +518,12 @@ export class AuthService {
     stateCookie?: string,
     addToOrg?: boolean | { orgId: string; role: 'USER' | 'ADMIN'; id: string }
   ) {
-    // the mobile app passes redirect_uri and keeps no cookies, the web flow
-    // never passes it, so the state nonce is only enforced for the web flow
+    // the mobile app keeps no cookies and passes the backend's mobile callback
+    // as redirect_uri, the web flow never passes one, so the state nonce is
+    // enforced for everything but that callback
     if (
       !process.env.NOT_SECURED &&
-      !redirectUri &&
+      !redirectUri?.endsWith('/auth/oauth-mobile-callback') &&
       (!state || state !== stateCookie)
     ) {
       throw new Error('Invalid state');

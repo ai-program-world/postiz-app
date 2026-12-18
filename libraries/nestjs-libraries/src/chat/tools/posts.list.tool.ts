@@ -45,7 +45,7 @@ export class PostsListTool implements AgentToolInterface {
 List the organization's posts scheduled to be published between two dates (the same data as the "List Posts" API endpoint).
 Returns every post in the window whatever its state (scheduled, draft, published, errored).
 "startDate" and "endDate" are required (UTC) - to list all upcoming posts, pass a wide window (for example from now to a year ahead).
-Each item has an "id", its publish date, state, error (for errored posts), content, channel and current provider settings.
+Each item has an "id", its publish date, state, error (for errored posts), note (for published posts the user should know something about), content, channel and current provider settings.
 Pass "includeAttachments": true to also get each post's "attachments" (media already uploaded to Postiz). Their "path" values can be passed straight to integrationSchedulePostTool as "attachments" to reuse the same media on another channel - do not re-upload them.
 Posts cannot be deleted through the Postiz tools - if the user wants to delete a post, tell them to do it themselves in the Postiz app; never offer to delete a post.
 `,
@@ -81,6 +81,12 @@ Posts cannot be deleted through the Postiz tools - if the user wants to delete a
                 .nullable()
                 .describe(
                   'Curated failure message for errored posts, null otherwise'
+                ),
+              note: z
+                .string()
+                .nullable()
+                .describe(
+                  'Something the user should know about a published post (e.g. why its comments were not posted), null otherwise'
                 ),
               content: z.string(),
               settings: z
@@ -135,6 +141,7 @@ Posts cannot be deleted through the Postiz tools - if the user wants to delete a
                 .format('YYYY-MM-DDTHH:mm:ss'),
               state: p.state,
               error: p.error ?? null,
+              note: p.note ?? null,
               content: p.content || '',
               settings: parseSettings(p.settings),
               group: p.group,
